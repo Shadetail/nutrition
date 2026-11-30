@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vegan Aisle Map</title>
+<script>/* pick language before first paint; app.js reads it */
+(function(){var L=["en","hr"],q=new URLSearchParams(location.search).get("lang"),s=null;try{s=localStorage.getItem("lang")}catch(e){}
+var l=L.indexOf(q)>=0?q:L.indexOf(s)>=0?s:null;if(!l){var n=navigator.languages||[navigator.language||""];for(var i=0;i<n.length&&!l;i++){var c=(n[i]||"").toLowerCase().slice(0,2);if(["hr","bs","sr","sh"].indexOf(c)>=0)l="hr";else if(c==="en")l="en"}}
+if(L.indexOf(q)>=0)try{localStorage.setItem("lang",q)}catch(e){}
+document.documentElement.lang=window.LANG=l||"en"})();</script>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1 data-i18n="h1">Vegan aisle map</h1>
+    <p id="subtitle"></p>
+  </div>
+  <div class="lang" role="group" aria-label="Language / Jezik">
+    <button type="button" data-lang="hr" lang="hr">Hrvatski</button>
+    <button type="button" data-lang="en" lang="en">English</button>
+  </div>
+  <div class="views" role="tablist" aria-label="View">
+    <button role="tab" id="tab-chart" aria-selected="true" data-view="chart" data-i18n="tab_chart">Chart</button>
+    <button role="tab" id="tab-table" aria-selected="false" data-view="table" data-i18n="tab_table">Table</button>
+    <button role="tab" id="tab-method" aria-selected="false" data-view="method" data-i18n="tab_method">How the scores work</button>
+  </div>
+</header>
+
+<section class="controls" aria-label="Filters">
+  <div class="row">
+    <label class="ctl"><span data-i18n="horizontal">Horizontal</span>
+      <select id="sel-x"></select>
+    </label>
+    <label class="ctl"><span data-i18n="vertical">Vertical</span>
+      <select id="sel-y"></select>
+    </label>
+    <label class="ctl grow">
+      <span class="sr" data-i18n="search">Search</span>
+      <input id="search" type="search" placeholder="Search name or brand…" data-i18n-placeholder="search_ph" autocomplete="off">
+    </label>
+    <label class="ctl size"><span data-i18n="icon_size">Icon size</span>
+      <input id="size" type="range" min="14" max="44" value="22" aria-label="Icon size" data-i18n-aria="icon_size">
+    </label>
+    <label class="ctl check"><input id="spread" type="checkbox" checked> <span data-i18n="spread">Un-stack overlaps</span></label>
+    <label class="ctl check" id="nv-label" hidden><input id="hide-nv" type="checkbox"> <span id="nv-text">Hide the non-vegan</span></label>
+    <button id="reset" type="button" data-i18n="reset">Reset view</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Categories"></div>
+</section>
+
+<main>
+  <section id="view-chart" class="view">
+    <div id="plot" class="plot">
+      <svg id="svg" role="img" data-i18n-aria="svg_aria" aria-label="Scatter plot of products: healthiness against price for nutrition. The Table view lists the same data."></svg>
+      <div class="corner corner-good" id="corner-good"></div>
+      <div class="corner corner-bad" id="corner-bad"></div>
+      <div class="hint" id="hint" data-i18n="hint">Scroll to zoom · drag to pan · hover for details · click to pin</div>
+      <div class="omitted" id="omitted"></div>
+    </div>
+    <aside id="detail" class="detail" hidden aria-live="polite"></aside>
+  </section>
+
+  <section id="view-table" class="view" hidden>
+    <div class="tablewrap"><table id="table"></table></div>
+  </section>
+
+  <section id="view-method" class="view method" hidden>
+    <div class="prose" id="method"></div>
+  </section>
+</main>
+
+<div id="tip" class="tip" hidden></div>
+
+<script src="vendor/d3.min.js"></script>
+<script src="data.js"></script>
+<script src="method.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
