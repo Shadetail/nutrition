@@ -527,14 +527,15 @@
     }
     const grid = el('div', 'nut');
     const cell = (label, value, sub) => { const d = el('div', sub ? 'sub' : null); d.append(el('span', null, label), el('b', null, value)); grid.append(d); };
+    // two columns, row-major: three equal columns overflow the 320px tooltip ("Ugljikohidrati", "zasićene masti")
     cell(t('energy'), FMT.kcal(n.kcal));
     cell(t('protein'), FMT.g(n.protein));
-    cell(t('fiber'), n.fiber == null ? (finite(n.fiber_est) ? '~' + FMT.g(n.fiber_est) : t('na')) : FMT.g(n.fiber));
     cell(t('fat'), FMT.g(n.fat));
     cell(t('carbs'), FMT.g(n.carbs));
-    cell(t('salt'), finite(n.salt) ? num(n.salt, 2) + ' g' : '—');
     cell(t('sat'), FMT.g(n.sat), true);
     cell(t('sugars'), FMT.g(n.sugars), true);
+    cell(t('salt'), finite(n.salt) ? num(n.salt, 2) + ' g' : '—');
+    cell(t('fiber'), n.fiber == null ? (finite(n.fiber_est) ? '~' + FMT.g(n.fiber_est) : t('na')) : FMT.g(n.fiber));
     cell('Nutri-Score*', p.grade || '—');
     nu.append(grid);
     f.append(nu);
