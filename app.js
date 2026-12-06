@@ -22,6 +22,7 @@
       vm: 'Declared vitamins/minerals per 100 g:', price_src: 'Price source:',
       footnote: ph => `* Nutri-Score letter computed from the label with the 2023 algorithm; shown for comparison only, it is not part of the health score. Source photos: ${ph}.`,
       col_product: 'Product', col_cat: 'Category', col_band: 'How often',
+      full_on: 'Full screen', full_off: 'Exit full screen', show_chart: 'Show on chart',
       band: { staple: 'as a staple', often: 'often', weekly: 'about weekly', occasional: 'occasionally' },
     },
     hr: {
@@ -47,6 +48,7 @@
       vm: 'Deklarirani vitamini/minerali na 100 g:', price_src: 'Izvor cijene:',
       footnote: ph => `* Nutri-Score slovo izračunato je iz deklaracije algoritmom iz 2023.; prikazano je samo radi usporedbe i nije dio zdravstvene ocjene. Izvorne fotografije: ${ph}.`,
       col_product: 'Proizvod', col_cat: 'Kategorija', col_band: 'Koliko često',
+      full_on: 'Cijeli zaslon', full_off: 'Izađi iz cijelog zaslona', show_chart: 'Prikaži na grafikonu',
       band: { staple: 'kao osnovnu namirnicu', often: 'često', weekly: 'otprilike tjedno', occasional: 'povremeno' },
     },
   };
@@ -110,8 +112,8 @@
   const state = {
     x: MX[0].key, y: MY[0].key,
     cats: new Set(D.categories.map(c => c.key)),
-    q: '', r: 22, spread: true, hideNV: false,
-    pinned: null, hover: null,
+    q: '', r: 22, spread: true, hideNV: true,
+    pinned: null, panel: false, hover: null,
     t: d3.zoomIdentity,
     view: 'chart',
     sort: { key: 'priority', dir: -1 },
@@ -144,14 +146,13 @@
 
   const chips = $('#chips');
   D.categories.forEach(c => {
-    const n = P.filter(p => p.cat === c.key).length;
-    if (!n) return;
+    if (!P.some(p => p.cat === c.key)) return;
     const b = el('button', 'chip');
     b.type = 'button';
     b.style.setProperty('--k', `var(--c${c.slot})`);
     b.setAttribute('aria-pressed', 'true');
     b.title = t('chip_title');
-    b.append(el('span', 'dot'), el('span', null, c.label), el('span', 'n', String(n)));
+    b.append(el('span', 'dot'), el('span', null, c.label), el('span', 'n'));
     b.addEventListener('click', () => {
       state.cats.has(c.key) ? state.cats.delete(c.key) : state.cats.add(c.key);
       syncChips(); render();
@@ -165,8 +166,14 @@
   });
   function syncChips() {
     if (!state.cats.size) state.cats = new Set(D.categories.map(c => c.key));
-    chips.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(state.cats.has(b.dataset.key))));
+    chips.querySelectorAll('.chip').forEach(b => {
+      b.setAttribute('aria-pressed', String(state.cats.has(b.dataset.key)));
+      b.querySelector('.n').textContent = P.filter(p => p.cat === b.dataset.key && !(state.hideNV && p.vegan === false)).length; // what the chip would show
+    });
   }
+  /* a reload can restore old form values: the controls follow the state, not the other way round */
+  $('#search').value = state.q; $('#size').value = state.r; $('#spread').checked = state.spread;
+  syncChips();
   $('#search').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); render(); });
   $('#size').addEventListener('input', e => { state.r = +e.target.value; draw(); });
   $('#spread').addEventListener('change', e => { state.spread = e.target.checked; draw(); });
@@ -174,22 +181,25 @@
   if (nvCount) {
     $('#nv-label').hidden = false;
     $('#nv-text').textContent = t('hide_nv')(nvCount);
-    $('#hide-nv').addEventListener('change', e => { state.hideNV = e.target.checked; render(); });
+    $('#hide-nv').checked = state.hideNV;
+    $('#hide-nv').addEventListener('change', e => { state.hideNV = e.target.checked; syncChips(); render(); });
   }
   $('#reset').addEventListener('click', () => {
     state.cats = new Set(D.categories.map(c => c.key));
     state.q = ''; $('#search').value = '';
-    state.hideNV = false; $('#hide-nv').checked = false;
+    state.hideNV = true; $('#hide-nv').checked = true;
     syncChips(); resetZoom();
   });
 
   document.querySelectorAll('.views button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
   function setView(v) {
     state.view = v;
+    document.body.dataset.view = v;
     document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
     ['chart', 'table', 'method'].forEach(k => { $('#view-' + k).hidden = k !== v; });
     document.querySelector('.controls').style.display = v === 'method' ? 'none' : '';
     hideTip();
+    syncDetail();
     if (v === 'chart') { resize(); }
     if (v === 'table') renderTable();
   }
@@ -200,7 +210,8 @@
 
   /* ---------- chart scaffolding ---------- */
   const svg = d3.select('#svg');
-  const M = { l: 66, r: 22, t: 36, b: 50 };
+  const M_WIDE = { l: 66, r: 22, t: 36, b: 50, title: 12 }, M_NARROW = { l: 50, r: 10, t: 34, b: 42, title: 9 };
+  const M = { ...M_WIDE };
   let W = 800, H = 500;
   const defs = svg.append('defs');
   defs.append('clipPath').attr('id', 'round').attr('clipPathUnits', 'objectBoundingBox')
@@ -232,7 +243,29 @@
 
   let x0, y0, xs, ys, delaunay = null, shown = [];
 
+  /* Un-stacking is solved for one zoom level and kept as each icon's offset (ox, oy) from its true position.
+     Panning moves the true positions only, so the offsets are reused as they are. During a zoom gesture they
+     are solved again only once the scale has moved by RESOLVE_STEP, and a last time when the gesture ends;
+     the icons then glide to the new offsets instead of jumping. */
+  const RESOLVE_STEP = Math.log(1.3);
+  const GLIDE_MS = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220;
+  const layout = { sig: null, k: 1 };
+  let gesture = false, glide = 0;
+
   function metric(list, key) { return list.find(m => m.key === key) || list[0]; }
+
+  /* an axis title that would not fit (phones) falls back to the metric's short label */
+  const FULL_BTN = 44;
+  const fits = new Map();
+  function fitTitle(node, full, short, max) {
+    const key = full + '|' + Math.round(max);
+    if (!fits.has(key)) {
+      const len = node.text(full).node().getComputedTextLength();
+      if (!len) return full; // chart not laid out (another view is open): nothing to measure yet
+      fits.set(key, len <= max);
+    }
+    return fits.get(key) ? full : short;
+  }
 
   function baseScales() {
     const xm = metric(MX, state.x), ym = metric(MY, state.y);
@@ -253,8 +286,8 @@
   }
 
   const zoom = d3.zoom().scaleExtent([0.7, 60])
-    .on('start', () => svg.classed('dragging', true))
-    .on('end', () => svg.classed('dragging', false))
+    .on('start', () => { gesture = true; svg.classed('dragging', true); })
+    .on('end', () => { gesture = false; svg.classed('dragging', false); if (state.t.k !== layout.k) draw(); })
     .on('zoom', e => { state.t = e.transform; hideTip(); draw(); });
   svg.call(zoom).on('dblclick.zoom', null);
 
@@ -268,6 +301,8 @@
     const r = $('#plot').getBoundingClientRect();
     if (r.width < 50 || r.height < 50) return;
     W = r.width; H = r.height;
+    Object.assign(M, W < 560 ? M_NARROW : M_WIDE);
+    Object.assign($('#omitted').style, { left: (M.l + 8) + 'px', bottom: (M.b + 32) + 'px' }); // one line above the corner cue
     svg.attr('viewBox', `0 0 ${W} ${H}`);
     plotClip.attr('x', M.l + 1).attr('y', M.t - 4).attr('width', W - M.l - M.r + 20).attr('height', H - M.t - M.b + 4);
     zoom.extent([[M.l, M.t], [W - M.r, H - M.b]]);
@@ -298,10 +333,10 @@
     const bx = v => Math.max(M.l, Math.min(W - M.r, xs(v)));
     gBands.selectAll('line').data(bands.filter(b => b.from > 0 && xs(b.from) > M.l && xs(b.from) < W - M.r)).join('line')
       .attr('x1', b => xs(b.from)).attr('x2', b => xs(b.from)).attr('y1', M.t).attr('y2', H - M.b);
-    gBands.selectAll('text').data(bands.filter(b => bx(b.to) - bx(b.from) > 70)).join('text')
+    gBands.selectAll('text').data(bands.filter(b => bx(b.to) - bx(b.from) > b.label.length * 7.8 + 10)).join('text') // ~7.7 px a letter
       .attr('x', b => (bx(b.from) + bx(b.to)) / 2).attr('y', M.t + 15).attr('text-anchor', 'middle').text(b => b.label);
-    tX.attr('x', W - M.r).attr('y', H - 12).text(xm.axis || xm.label);
-    tY.attr('x', 10).attr('y', 17).text(ym.axis || ym.label);
+    tX.attr('x', W - M.r).attr('y', H - M.title).text(fitTitle(tX, xm.axis || xm.label, xm.label, W - M.r - 8));
+    tY.attr('x', 10).attr('y', 17).text(fitTitle(tY, ym.axis || ym.label, ym.short || ym.label, W - 10 - FULL_BTN));
 
     /* which products are plotted */
     const omitted = [];
@@ -315,28 +350,19 @@
     });
     shown = nodes.filter(n => n.show);
     const r = state.r;
-    shown.forEach(n => { n.x = n.tx; n.y = n.ty; });
-    if (state.spread && shown.length > 1) {
-      const sim = d3.forceSimulation(shown)
-        .force('x', d3.forceX(d => d.tx).strength(0.22))
-        .force('y', d3.forceY(d => d.ty).strength(0.22))
-        .force('collide', d3.forceCollide(r + 3).iterations(3))
-        .stop();
-      for (let i = 0; i < 60; i++) sim.tick();
+    const sig = [state.spread, r, state.x, state.y, W, H, shown.map(n => n.id).join()].join('|');
+    const k = state.t.k, fresh = sig !== layout.sig;
+    if (fresh || (k !== layout.k && (!gesture || Math.abs(Math.log(k / layout.k)) > RESOLVE_STEP))) {
+      solve(r);
+      layout.sig = sig; layout.k = k;
+      glideTo(fresh || !state.spread ? 0 : GLIDE_MS); // a new set of icons, size or axis snaps; a zoom glides
     }
-    delaunay = shown.length ? d3.Delaunay.from(shown, d => d.x, d => d.y) : null;
 
     nodeSel.style('display', d => (d.show ? null : 'none'))
-      .attr('transform', d => `translate(${d.x},${d.y})`)
       .classed('pinned', d => d.id === state.pinned)
       .classed('hover', d => d.id === state.hover);
     sizeNodes();
-
-    const led = shown.filter(n => Math.hypot(n.x - n.tx, n.y - n.ty) > r * 0.55);
-    gLead.selectAll('line').data(led, d => d.id).join('line').attr('class', 'leader')
-      .attr('x1', d => d.x).attr('y1', d => d.y).attr('x2', d => d.tx).attr('y2', d => d.ty);
-    gLead.selectAll('circle').data(led, d => d.id).join('circle').attr('class', 'anchor').attr('r', 2)
-      .attr('cx', d => d.tx).attr('cy', d => d.ty);
+    placeNodes();
 
     /* corner cues: where "good" is */
     const cg = $('#corner-good'), cb = $('#corner-bad');
@@ -353,6 +379,44 @@
       om.textContent = t('omitted')(omitted.length);
       om.title = omitted.map(p => p.brand + ' ' + p.name).join('\n');
     } else { om.textContent = ''; om.title = ''; }
+  }
+
+  /* target offsets (gx, gy) for the icons now shown; always solved from the true positions, so a view has one picture */
+  function solve(r) {
+    shown.forEach(n => { n.x = n.tx; n.y = n.ty; n.vx = n.vy = 0; }); // d3 would carry the last run's velocities over
+    if (state.spread && shown.length > 1) {
+      const sim = d3.forceSimulation(shown)
+        .force('x', d3.forceX(d => d.tx).strength(0.22))
+        .force('y', d3.forceY(d => d.ty).strength(0.22))
+        .force('collide', d3.forceCollide(r + 3).iterations(3))
+        .stop();
+      for (let i = 0; i < 60; i++) sim.tick();
+    }
+    shown.forEach(n => { n.gx = n.x - n.tx; n.gy = n.y - n.ty; });
+  }
+  function glideTo(ms) {
+    cancelAnimationFrame(glide); glide = 0;
+    if (!ms) { shown.forEach(n => { n.ox = n.gx; n.oy = n.gy; }); return; }
+    const t0 = performance.now();
+    shown.forEach(n => { n.sx = n.ox; n.sy = n.oy; });
+    const step = now => {
+      const u = Math.max(0, Math.min(1, (now - t0) / ms)), e = 1 - Math.pow(1 - u, 3);
+      shown.forEach(n => { n.ox = n.sx + (n.gx - n.sx) * e; n.oy = n.sy + (n.gy - n.sy) * e; });
+      placeNodes();
+      glide = u < 1 ? requestAnimationFrame(step) : 0;
+    };
+    glide = requestAnimationFrame(step);
+  }
+  /* true position + current offset -> screen; cheap enough to run every frame of a pan or a glide */
+  function placeNodes() {
+    shown.forEach(n => { n.x = n.tx + n.ox; n.y = n.ty + n.oy; });
+    delaunay = shown.length ? d3.Delaunay.from(shown, d => d.x, d => d.y) : null;
+    nodeSel.attr('transform', d => `translate(${d.x},${d.y})`);
+    const led = shown.filter(n => Math.hypot(n.ox, n.oy) > state.r * 0.55);
+    gLead.selectAll('line').data(led, d => d.id).join('line').attr('class', 'leader')
+      .attr('x1', d => d.x).attr('y1', d => d.y).attr('x2', d => d.tx).attr('y2', d => d.ty);
+    gLead.selectAll('circle').data(led, d => d.id).join('circle').attr('class', 'anchor').attr('r', 2)
+      .attr('cx', d => d.tx).attr('cy', d => d.ty);
   }
 
   /* hovered / pinned icons grow so they stand out of a cluster */
@@ -404,7 +468,7 @@
       if (n) nodeSel.filter(d => d.id === n.id).raise();
       sizeNodes();
     }
-    n && n.id !== state.pinned ? showTip(n.p, ev.clientX, ev.clientY) : hideTip(); // the pinned product is already in the side panel
+    n && !(n.id === state.pinned && state.panel) ? showTip(n.p, ev.clientX, ev.clientY) : hideTip(); // an open panel already shows the pinned product
   });
   svg.on('pointerleave', () => { state.hover = null; nodeSel.classed('hover', false); sizeNodes(); hideTip(); });
   svg.on('click', ev => {
@@ -428,21 +492,53 @@
 
   function pin(id) {
     state.pinned = id;
+    state.panel = !!id;
     const d = $('#detail');
-    if (!id) { d.hidden = true; d.replaceChildren(); }
+    if (!id) d.replaceChildren();
     else {
       const p = nodeById.get(id).p;
       const close = el('button', 'close', '×');
       close.type = 'button'; close.setAttribute('aria-label', t('close'));
       close.addEventListener('click', () => pin(null));
-      d.replaceChildren(close, card(p, true));
-      d.hidden = false; d.scrollTop = 0;
+      const toChart = el('button', 'to-chart', t('show_chart') + ' →'); // shown in the table view only (style.css)
+      toChart.type = 'button';
+      toChart.addEventListener('click', () => {
+        setView('chart');
+        const n = nodeById.get(id);
+        if (!n.show) return; // no value on these axes, or filtered out: the panel is all there is to show
+        if (matchMedia('(max-width: 900px)').matches) { state.panel = false; syncDetail(); } // there the panel would cover the chart
+        if (n.tx < M.l || n.tx > W - M.r || n.ty < M.t || n.ty > H - M.b) svg.call(zoom.translateTo, ...state.t.invert([n.tx, n.ty])); // panned or zoomed away: centre on it
+      });
+      d.replaceChildren(close, toChart, card(p, true));
+      d.scrollTop = 0;
     }
+    syncDetail();
     nodeSel.classed('pinned', n => n.id === state.pinned);
     nodeSel.filter(n => n.id === state.pinned).raise();
     sizeNodes();
+    document.querySelectorAll('#table tbody tr').forEach(tr => tr.classList.toggle('pinned', tr.dataset.id === id));
   }
-  addEventListener('keydown', e => { if (e.key === 'Escape') pin(null); });
+  function syncDetail() { $('#detail').hidden = !(state.pinned && state.panel) || state.view === 'method'; }
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (state.pinned) pin(null); else if (document.body.classList.contains('full')) setFull(false);
+  });
+
+  /* ---------- full screen: the chart takes the whole window, and the whole screen where the browser allows it ---------- */
+  const fullBtn = $('#full');
+  function setFull(on) {
+    document.body.classList.toggle('full', on);
+    fullBtn.title = t(on ? 'full_off' : 'full_on');
+    fullBtn.setAttribute('aria-label', fullBtn.title);
+    const root = document.documentElement;
+    if (on && root.requestFullscreen && !document.fullscreenElement) root.requestFullscreen().catch(() => {}); // refused (iPhone): the window-filling layout still applies
+    if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  fullBtn.addEventListener('click', () => setFull(!document.body.classList.contains('full')));
+  document.addEventListener('fullscreenchange', () => { // left with Esc or the back gesture
+    if (!document.fullscreenElement && document.body.classList.contains('full')) setFull(false);
+  });
+  setFull(false);
 
   /* ---------- product card (tooltip + detail panel) ---------- */
   const BAND_TEXT = t('band');
@@ -600,7 +696,8 @@
     thead.append(hr);
     const tb = el('tbody');
     rows.forEach(p => {
-      const tr = el('tr');
+      const tr = el('tr', p.id === state.pinned ? 'pinned' : null);
+      tr.dataset.id = p.id;
       COLS.forEach(c => {
         const td = el('td', c.cls);
         if (c.key === 'name') {
@@ -619,7 +716,7 @@
         }
         tr.append(td);
       });
-      tr.addEventListener('click', () => { setView('chart'); pin(p.id); });
+      tr.addEventListener('click', () => pin(p.id === state.pinned && state.panel ? null : p.id)); // stays in the table, keeps its scroll position
       tb.append(tr);
     });
     table.replaceChildren(thead, tb);

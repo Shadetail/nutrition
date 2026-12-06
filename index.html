@@ -12,7 +12,7 @@ document.documentElement.lang=window.LANG=l||"en"})();</script>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-view="chart">
 <header class="top">
   <div class="title">
     <h1 data-i18n="h1">Vegan aisle map</h1>
@@ -45,7 +45,7 @@ document.documentElement.lang=window.LANG=l||"en"})();</script>
       <input id="size" type="range" min="14" max="44" value="22" aria-label="Icon size" data-i18n-aria="icon_size">
     </label>
     <label class="ctl check"><input id="spread" type="checkbox" checked> <span data-i18n="spread">Un-stack overlaps</span></label>
-    <label class="ctl check" id="nv-label" hidden><input id="hide-nv" type="checkbox"> <span id="nv-text">Hide the non-vegan</span></label>
+    <label class="ctl check" id="nv-label" hidden><input id="hide-nv" type="checkbox" checked> <span id="nv-text">Hide the non-vegan</span></label>
     <button id="reset" type="button" data-i18n="reset">Reset view</button>
   </div>
   <div class="chips" id="chips" role="group" aria-label="Categories"></div>
@@ -59,8 +59,10 @@ document.documentElement.lang=window.LANG=l||"en"})();</script>
       <div class="corner corner-bad" id="corner-bad"></div>
       <div class="hint" id="hint" data-i18n="hint">Scroll to zoom · drag to pan · hover for details · click to pin</div>
       <div class="omitted" id="omitted"></div>
+      <button id="full" class="full-btn" type="button" aria-label="Full screen" title="Full screen">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-on" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path class="i-off" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg>
+      </button>
     </div>
-    <aside id="detail" class="detail" hidden aria-live="polite"></aside>
   </section>
 
   <section id="view-table" class="view" hidden>
@@ -70,6 +72,8 @@ document.documentElement.lang=window.LANG=l||"en"})();</script>
   <section id="view-method" class="view method" hidden>
     <div class="prose" id="method"></div>
   </section>
+
+  <aside id="detail" class="detail" hidden aria-live="polite"></aside>
 </main>
 
 <div id="tip" class="tip" hidden></div>
