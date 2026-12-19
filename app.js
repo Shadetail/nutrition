@@ -242,11 +242,11 @@
   $('#size').addEventListener('input', e => { state.r = +e.target.value; draw(); });
   $('#spread').addEventListener('change', e => { state.spread = e.target.checked; draw(); });
   if (HV === 'kcal') {
-    const showSalt = () => { $('#salt-val').textContent = '×' + dc(SALT); };
+    const showSalt = () => { $('#salt-val').textContent = '×' + dc(SALT.toFixed(2)); };
     $('#salt').value = SALT; showSalt();
     if (LANG === 'hr') $('#salt-label').title = t('salt_title');
     $('#salt').addEventListener('input', e => {
-      SALT = +e.target.value; showSalt(); rescore();
+      SALT = Math.round(+e.target.value * 100) / 100; showSalt(); rescore();
       try { localStorage.setItem('salt', SALT); } catch (err) { /* not saved */ }
       render();
       tip.dataset.id = ''; // cached tooltip shows the old numbers
@@ -724,7 +724,7 @@
     if (full) {
       const more = el('div', 'sect small');
       const line = (label, text) => { if (!text) return; const d = el('p'); d.style.margin = '6px 0'; d.append(el('b', null, label + ' '), document.createTextNode(text)); more.append(d); };
-      if (HV === 'kcal' && SALT !== 1) line('', t('salt_note')(dc(SALT)));
+      if (HV === 'kcal' && SALT !== 1) line('', t('salt_note')(dc(SALT.toFixed(2))));
       line(t('why'), p.why);
       line(t('ingredients'), p.ingredients);
       line(t('additives'), p.additives);
