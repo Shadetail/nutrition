@@ -13,6 +13,7 @@
       price: 'Price', unknown: 'unknown', pack: 'Pack', pcs: 'pcs', per_l: 'Per litre', per_kg: 'Per kg', priority: 'Buy priority',
       scores_h: 'Scores (0–100, higher is better)',
       verdict: (role, g) => ['Eat ', ` · scored as a ${role}, per ${g} g serving`],
+      verdict_kcal: ['Eat ', ' · scored per 100 kcal, same rules for every product'],
       money_h: 'What the money buys',
       nutrition_h: basis => `Nutrition per ${basis}`,
       energy_aria: (p, c, f) => `Energy from protein ${p}%, carbohydrate ${c}%, fat ${f}%`,
@@ -39,6 +40,9 @@
       price: 'Cijena', unknown: 'nepoznata', pack: 'Pakiranje', pcs: 'kom', per_l: 'Po litri', per_kg: 'Po kg', priority: 'Prioritet kupnje',
       scores_h: 'Ocjene (0–100, više je bolje)',
       verdict: (role, g) => ['Jesti ', ` · ocijenjeno kao ${role}, po porciji od ${g} g`],
+      verdict_kcal: ['Jesti ', ' · ocijenjeno na 100 kcal, ista pravila za sve proizvode'],
+      hv_kcal: 'Iste kalorije', hv_role: 'Po ulozi', hv_aria: 'Zdravstvena ocjena',
+      hv_kcal_title: 'Zdravstvena ocjena na 100 kcal, ista pravila za sve proizvode', hv_role_title: 'Zdravstvena ocjena prema ulozi proizvoda, po porciji',
       money_h: 'Što se dobiva za novac',
       nutrition_h: basis => `Nutritivne vrijednosti na ${basis}`,
       energy_aria: (p, c, f) => `Energija iz proteina ${p} %, ugljikohidrata ${c} %, masti ${f} %`,
@@ -67,6 +71,40 @@
     document.querySelectorAll('[data-i18n-placeholder]').forEach(e => { e.placeholder = t(e.dataset.i18nPlaceholder); });
     document.querySelectorAll('[data-i18n-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.i18nAria)));
   }
+  /* ---------- health view: 'kcal' (default: per 100 kcal, same rules for all) or 'role' (per serving, by the product's role).
+     Order: ?score= in the URL, then the saved choice. data.js carries the role view in *_r fields; they are swapped in here. */
+  const HV = (() => {
+    const ok = v => v === 'kcal' || v === 'role';
+    const q = new URLSearchParams(location.search).get('score');
+    let s = null;
+    try { s = localStorage.getItem('score'); } catch (e) { /* storage blocked */ }
+    if (ok(q)) { try { localStorage.setItem('score', q); } catch (e) { /* ignore */ } return q; }
+    return ok(s) ? s : 'kcal';
+  })();
+  (D0 => {
+    if (HV === 'role') {
+      D0.products.forEach(p => {
+        if (!p.s_r) return;
+        p.s = Object.assign({}, p.s, p.s_r); p.band = p.band_r; p.why = p.why_r; p.priority = p.priority_r;
+      });
+      D0.metrics.x.forEach(m => { if (m.axis_r) m.axis = m.axis_r; });
+    } else {
+      D0.scores = D0.scores.filter(sc => sc.only !== 'role');
+    }
+  })(window.NUTRI);
+  document.querySelectorAll('.hv button').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.hv === HV));
+    if (LANG === 'hr') b.title = t('hv_' + b.dataset.hv + '_title');
+    b.addEventListener('click', () => {
+      if (b.dataset.hv === HV) return;
+      try { localStorage.setItem('score', b.dataset.hv); } catch (e) { /* the URL below still carries it */ }
+      const u = new URL(location.href);
+      u.searchParams.set('score', b.dataset.hv);
+      u.hash = state.view === 'chart' ? '' : state.view;
+      location.href = u.href;
+    });
+  });
+
   /* switching reloads the page in the other language, keeping the open view */
   document.querySelectorAll('.lang button').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
@@ -574,7 +612,7 @@
     sc.append(el('h3', null, t('scores_h')));
     if (p.band) {
       const v = el('p', 'verdict');
-      const [pre, post] = t('verdict')(p.role_label, p.serving);
+      const [pre, post] = HV === 'role' ? t('verdict')(p.role_label, p.serving) : t('verdict_kcal');
       v.append(pre, el('b', 'band ' + p.band, BAND_TEXT[p.band] || p.band), post);
       sc.append(v);
     }
