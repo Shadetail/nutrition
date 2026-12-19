@@ -14,6 +14,7 @@
       scores_h: 'Scores (0–100, higher is better)',
       verdict: (role, g) => ['Eat ', ` · scored as a ${role}, per ${g} g serving`],
       verdict_kcal: ['Eat ', ' · scored per 100 kcal, same rules for every product'],
+      salt_note: f => `Scores are re-computed with your salt setting (×${f}); the explanation below is for ×1.`,
       money_h: 'What the money buys',
       nutrition_h: basis => `Nutrition per ${basis}`,
       energy_aria: (p, c, f) => `Energy from protein ${p}%, carbohydrate ${c}%, fat ${f}%`,
@@ -41,6 +42,9 @@
       scores_h: 'Ocjene (0–100, više je bolje)',
       verdict: (role, g) => ['Jesti ', ` · ocijenjeno kao ${role}, po porciji od ${g} g`],
       verdict_kcal: ['Jesti ', ' · ocijenjeno na 100 kcal, ista pravila za sve proizvode'],
+      salt_ctl: 'Sol', salt_aria: 'Strogost prema soli',
+      salt_title: 'Koliko se sol računa u zdravstvenoj ocjeni: ×0 je zanemaruje, ×1 je granica SZO-a, ×2 je dvostruko strože',
+      salt_note: f => `Ocjene su preračunate s vašom postavkom za sol (×${f}); objašnjenje u nastavku odnosi se na ×1.`,
       hv_kcal: 'Iste kalorije', hv_role: 'Po ulozi', hv_aria: 'Zdravstvena ocjena',
       hv_kcal_title: 'Zdravstvena ocjena na 100 kcal, ista pravila za sve proizvode', hv_role_title: 'Zdravstvena ocjena prema ulozi proizvoda, po porciji',
       money_h: 'Što se dobiva za novac',
@@ -104,6 +108,28 @@
       location.href = u.href;
     });
   });
+
+  /* ---------- salt slider (same-calorie view): re-scores every product with salt counted x0..x2.
+     Mirrors the last steps of kcal_scores() in tools/build.py: keep the two in step. ---------- */
+  let SALT = 1;
+  try { const v = parseFloat(localStorage.getItem('salt')); if (v >= 0 && v <= 2) SALT = v; } catch (e) { /* storage blocked */ }
+  function rescore() {
+    const K = window.NUTRI.meta.kcal, c01 = x => Math.max(0, Math.min(1, x));
+    window.NUTRI.products.forEach(p => {
+      if (!p.k) return;
+      const b = p.k.sh.map((s, i) => c01((s * (i === 1 ? SALT : 1) - K.lo) / K.span));
+      const L = 100 * (1 - (0.6 * Math.max(...b) + 0.4 * (b[0] + b[1] + b[2]) / 3));
+      const raw = K.w.L * L + K.w.P * p.s.protein + K.w.W * p.s.whole + K.w.M * p.s.micro + p.k.bonus;
+      const o = b.slice().sort((x, y) => y - x);
+      const t1 = c01((o[0] - K.ceil_start) / (1 - K.ceil_start)), t2 = c01((o[1] - K.ceil_start) / (1 - K.ceil_start));
+      const ceiling = 100 - (100 - K.cap_one) * t1 - (K.cap_one - K.cap_two) * t1 * t2;
+      const overall = Math.max(0, Math.min(100, Math.min(raw, ceiling) + p.k.adj));
+      p.s.limits = L; p.s.overall = overall;
+      p.band = K.bands.find(x => overall >= x[0])[1];
+      p.priority = p.s.value != null ? Math.sqrt(overall * p.s.value) : null;
+    });
+  }
+  if (HV === 'kcal' && SALT !== 1) rescore();
 
   /* switching reloads the page in the other language, keeping the open view */
   document.querySelectorAll('.lang button').forEach(b => {
@@ -215,6 +241,24 @@
   $('#search').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); render(); });
   $('#size').addEventListener('input', e => { state.r = +e.target.value; draw(); });
   $('#spread').addEventListener('change', e => { state.spread = e.target.checked; draw(); });
+  if (HV === 'kcal') {
+    const showSalt = () => { $('#salt-val').textContent = '×' + dc(SALT); };
+    $('#salt').value = SALT; showSalt();
+    if (LANG === 'hr') $('#salt-label').title = t('salt_title');
+    $('#salt').addEventListener('input', e => {
+      SALT = +e.target.value; showSalt(); rescore();
+      try { localStorage.setItem('salt', SALT); } catch (err) { /* not saved */ }
+      render();
+      tip.dataset.id = ''; // cached tooltip shows the old numbers
+      const d = $('#detail');
+      if (state.pinned && d.children.length > 2) { // keep the two buttons, rebuild the card
+        while (d.children.length > 2) d.lastChild.remove();
+        d.append(card(nodeById.get(state.pinned).p, true));
+      }
+    });
+  } else {
+    $('#salt-label').hidden = true;
+  }
   const nvCount = P.filter(p => p.vegan === false).length;
   if (nvCount) {
     $('#nv-label').hidden = false;
@@ -680,6 +724,7 @@
     if (full) {
       const more = el('div', 'sect small');
       const line = (label, text) => { if (!text) return; const d = el('p'); d.style.margin = '6px 0'; d.append(el('b', null, label + ' '), document.createTextNode(text)); more.append(d); };
+      if (HV === 'kcal' && SALT !== 1) line('', t('salt_note')(dc(SALT)));
       line(t('why'), p.why);
       line(t('ingredients'), p.ingredients);
       line(t('additives'), p.additives);
