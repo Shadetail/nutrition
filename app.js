@@ -43,7 +43,7 @@
       verdict: (role, g) => ['Jesti ', ` · ocijenjeno kao ${role}, po porciji od ${g} g`],
       verdict_kcal: ['Jesti ', ' · ocijenjeno na 100 kcal, ista pravila za sve proizvode'],
       salt_ctl: 'Sol', salt_aria: 'Strogost prema soli',
-      salt_title: 'Koliko se sol računa u zdravstvenoj ocjeni: ×0 je zanemaruje, ×1 je granica SZO-a, ×2 je dvostruko strože',
+      salt_title: 'Koliko se sol računa u zdravstvenoj ocjeni: ×0,5 je računa upola, ×1 je granica SZO-a, ×1,5 je za polovicu strože',
       salt_note: f => `Ocjene su preračunate s vašom postavkom za sol (×${f}); objašnjenje u nastavku odnosi se na ×1.`,
       hv_kcal: 'Iste kalorije', hv_role: 'Po ulozi', hv_aria: 'Zdravstvena ocjena',
       hv_kcal_title: 'Zdravstvena ocjena na 100 kcal, ista pravila za sve proizvode', hv_role_title: 'Zdravstvena ocjena prema ulozi proizvoda, po porciji',
@@ -109,10 +109,10 @@
     });
   });
 
-  /* ---------- salt slider (same-calorie view): re-scores every product with salt counted x0..x2.
+  /* ---------- salt slider (same-calorie view): re-scores every product with salt counted x0.5..x1.5.
      Mirrors the last steps of kcal_scores() in tools/build.py: keep the two in step. ---------- */
   let SALT = 1;
-  try { const v = parseFloat(localStorage.getItem('salt')); if (v >= 0 && v <= 2) SALT = v; } catch (e) { /* storage blocked */ }
+  try { const v = parseFloat(localStorage.getItem('salt')); if (v >= 0.5 && v <= 1.5) SALT = v; /* outside the slider's range (an older saved value): stays x1 */ } catch (e) { /* storage blocked */ }
   function rescore() {
     const K = window.NUTRI.meta.kcal, c01 = x => Math.max(0, Math.min(1, x));
     window.NUTRI.products.forEach(p => {
