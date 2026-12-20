@@ -22,9 +22,18 @@
       sat_col: 'Sat. fat', sugars_col: 'Sugars', na: 'n/a', nrv: 'NRV',
       why: 'Why this score:', ingredients: 'Ingredients:', additives: 'Additives worth knowing:',
       vm: 'Declared vitamins/minerals per 100 g:', price_src: 'Price source:',
+      /* generic foods (fresh produce, dried legumes, nuts): kind: 'produce' in data.js */
+      vm_typ: 'Typical natural vitamins/minerals per 100 g:', n_src: 'Nutrition source:',
+      per_kg_bought: '/kg as bought', edible: (pct, eur) => `${pct} edible → ${eur} per edible kg`,
+      footnote_produce: '* Nutri-Score letter computed from the typical nutrition values with the 2023 algorithm; shown for comparison only, it is not part of the health score.',
+      kind_aria: 'Kind of food', kind_all: 'All', kind_packaged: 'Packaged', kind_produce: 'Fresh & basic foods',
+      kind_title: 'Show packaged products, fresh & basic foods (vegetables, fruit, legumes, mushrooms, nuts), or both',
       footnote: ph => `* Nutri-Score letter computed from the label with the 2023 algorithm; shown for comparison only, it is not part of the health score. Source photos: ${ph}.`,
       col_product: 'Product', col_cat: 'Category', col_band: 'How often',
       full_on: 'Full screen', full_off: 'Exit full screen', show_chart: 'Show on chart',
+      fit: 'Fit view', fit_title: 'Zoom the chart to fit the products now shown; filters stay as they are',
+      reset: 'Reset view', reset_title: 'Clear the filters (categories, search, non-vegan) and zoom the chart back out',
+      arrow_title: nm => `${nm} — click to centre it`,
       band: { staple: 'as a staple', often: 'often', weekly: 'about weekly', occasional: 'occasionally' },
     },
     hr: {
@@ -54,9 +63,17 @@
       sat_col: 'Zas. masti', sugars_col: 'Šećeri', na: 'n/p', nrv: 'PU',
       why: 'Zašto ova ocjena:', ingredients: 'Sastojci:', additives: 'Aditivi vrijedni spomena:',
       vm: 'Deklarirani vitamini/minerali na 100 g:', price_src: 'Izvor cijene:',
+      vm_typ: 'Tipični prirodni vitamini/minerali na 100 g:', n_src: 'Izvor nutritivnih vrijednosti:',
+      per_kg_bought: '/kg pri kupnji', edible: (pct, eur) => `${pct} jestivo → ${eur} po kg jestivog dijela`,
+      footnote_produce: '* Nutri-Score slovo izračunato je iz tipičnih nutritivnih vrijednosti algoritmom iz 2023.; prikazano je samo radi usporedbe i nije dio zdravstvene ocjene.',
+      kind_aria: 'Vrsta hrane', kind_all: 'Sve', kind_packaged: 'Pakirano', kind_produce: 'Svježe i osnovne namirnice',
+      kind_title: 'Prikaži pakirane proizvode, svježe i osnovne namirnice (povrće, voće, mahunarke, gljive, orašaste plodove) ili oboje',
       footnote: ph => `* Nutri-Score slovo izračunato je iz deklaracije algoritmom iz 2023.; prikazano je samo radi usporedbe i nije dio zdravstvene ocjene. Izvorne fotografije: ${ph}.`,
       col_product: 'Proizvod', col_cat: 'Kategorija', col_band: 'Koliko često',
       full_on: 'Cijeli zaslon', full_off: 'Izađi iz cijelog zaslona', show_chart: 'Prikaži na grafikonu',
+      fit: 'Prikaži sve', fit_title: 'Zumiraj grafikon tako da stanu svi sada prikazani proizvodi; filtri ostaju kakvi jesu',
+      reset_title: 'Poništi filtre (kategorije, pretragu, neveganske) i vrati grafikon na početni zum',
+      arrow_title: nm => `${nm} — klikni za centriranje`,
       band: { staple: 'kao osnovnu namirnicu', often: 'često', weekly: 'otprilike tjedno', occasional: 'povremeno' },
     },
   };
@@ -113,10 +130,20 @@
      Mirrors the last steps of kcal_scores() in tools/build.py: keep the two in step. ---------- */
   let SALT = 1;
   try { const v = parseFloat(localStorage.getItem('salt')); if (v >= 0.5 && v <= 1.5) SALT = v; /* outside the slider's range (an older saved value): stays x1 */ } catch (e) { /* storage blocked */ }
+  // The slider works from rounded inputs. Restore the build's exact defaults on the way back to ×1.
+  const defaultScores = window.NUTRI.products.map(p => ({
+    overall: p.s.overall, limits: p.s.limits, band: p.band, priority: p.priority,
+  }));
   function rescore() {
     const K = window.NUTRI.meta.kcal, c01 = x => Math.max(0, Math.min(1, x));
-    window.NUTRI.products.forEach(p => {
+    window.NUTRI.products.forEach((p, i) => {
       if (!p.k) return;
+      if (SALT === 1) {
+        const d = defaultScores[i];
+        p.s.overall = d.overall; p.s.limits = d.limits;
+        p.band = d.band; p.priority = d.priority;
+        return;
+      }
       const b = p.k.sh.map((s, i) => c01((s * (i === 1 ? SALT : 1) - K.lo) / K.span));
       const L = 100 * (1 - (0.6 * Math.max(...b) + 0.4 * (b[0] + b[1] + b[2]) / 3));
       const raw = K.w.L * L + K.w.P * p.s.protein + K.w.W * p.s.whole + K.w.M * p.s.micro + p.k.bonus;
@@ -172,10 +199,19 @@
   };
   const fmtBy = m => FMT[m.fmt] || FMT.num;
   const catColor = p => `var(--c${(CAT.get(p.cat) || { slot: 1 }).slot})`;
+  const initials = p => (p.name || p.id).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2); // stand-in for a missing icon
+  const pname = p => (p.kind === 'produce' ? p.name : `${p.brand} ${p.name}`.trim()); // generic foods have a kind, not a brand
+  /* an <img> icon whose file is missing becomes a coloured circle with the initials */
+  const iconImg = (p, cls) => {
+    const im = el('img', cls); im.src = `icons/${p.id}.jpg`; im.alt = '';
+    im.addEventListener('error', () => { const s = el('span', 'ini-img' + (cls ? ' ' + cls : ''), initials(p)); im.replaceWith(s); }, { once: true });
+    return im;
+  };
 
+  const categories = D.categories.filter(c => P.some(p => p.cat === c.key));
   const state = {
     x: MX[0].key, y: MY[0].key,
-    cats: new Set(D.categories.map(c => c.key)),
+    cats: new Set(categories.map(c => c.key)),
     q: '', r: 22, spread: true, hideNV: true,
     pinned: null, panel: false, hover: null,
     t: d3.zoomIdentity,
@@ -209,8 +245,24 @@
   $('#sel-y').addEventListener('change', e => { state.y = e.target.value; resetZoom(); });
 
   const chips = $('#chips');
-  D.categories.forEach(c => {
-    if (!P.some(p => p.cat === c.key)) return;
+  /* kind of food: packaged products vs generic foods (categories with kind 'produce'); a shortcut that sets the category chips */
+  const KIND = {
+    all: categories.map(c => c.key),
+    packaged: categories.filter(c => c.kind !== 'produce').map(c => c.key),
+    produce: categories.filter(c => c.kind === 'produce').map(c => c.key),
+  };
+  const kinds = P.some(p => p.kind === 'produce') && P.some(p => p.kind !== 'produce') ? el('div', 'kinds') : null;
+  if (kinds) {
+    kinds.setAttribute('role', 'group'); kinds.setAttribute('aria-label', t('kind_aria')); kinds.title = t('kind_title');
+    ['all', 'packaged', 'produce'].forEach(k => {
+      const b = el('button', null, t('kind_' + k));
+      b.type = 'button'; b.dataset.kind = k;
+      b.addEventListener('click', () => { state.cats = new Set(KIND[k]); syncChips(); render(); });
+      kinds.append(b);
+    });
+    chips.appendChild(kinds);
+  }
+  categories.forEach(c => {
     const b = el('button', 'chip');
     b.type = 'button';
     b.style.setProperty('--k', `var(--c${c.slot})`);
@@ -229,10 +281,14 @@
     chips.appendChild(b);
   });
   function syncChips() {
-    if (!state.cats.size) state.cats = new Set(D.categories.map(c => c.key));
+    if (!state.cats.size) state.cats = new Set(KIND.all);
     chips.querySelectorAll('.chip').forEach(b => {
       b.setAttribute('aria-pressed', String(state.cats.has(b.dataset.key)));
       b.querySelector('.n').textContent = P.filter(p => p.cat === b.dataset.key && !(state.hideNV && p.vegan === false)).length; // what the chip would show
+    });
+    if (kinds) kinds.querySelectorAll('button').forEach(b => { // pressed when the chips show exactly that kind
+      const want = KIND[b.dataset.kind];
+      b.setAttribute('aria-pressed', String(want.length === state.cats.size && want.every(k => state.cats.has(k))));
     });
   }
   /* a reload can restore old form values: the controls follow the state, not the other way round */
@@ -267,11 +323,14 @@
     $('#hide-nv').addEventListener('change', e => { state.hideNV = e.target.checked; syncChips(); render(); });
   }
   $('#reset').addEventListener('click', () => {
-    state.cats = new Set(D.categories.map(c => c.key));
+    state.cats = new Set(KIND.all);
     state.q = ''; $('#search').value = '';
     state.hideNV = true; $('#hide-nv').checked = true;
     syncChips(); resetZoom();
   });
+  $('#reset').title = t('reset_title');
+  $('#fit').title = t('fit_title');
+  $('#fit').addEventListener('click', () => fitView());
 
   document.querySelectorAll('.views button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
   function setView(v) {
@@ -280,6 +339,7 @@
     document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
     ['chart', 'table', 'method'].forEach(k => { $('#view-' + k).hidden = k !== v; });
     document.querySelector('.controls').style.display = v === 'method' ? 'none' : '';
+    $('#fit').hidden = v !== 'chart'; // it only moves the chart
     hideTip();
     syncDetail();
     if (v === 'chart') { resize(); }
@@ -315,13 +375,35 @@
     const g = enter.append('g').attr('class', 'node').style('--k', d => catColor(d.p));
     g.append('circle').attr('class', 'halo');
     g.append('circle').attr('class', 'ring');
+    g.append('text').attr('class', 'ini').text(d => initials(d.p)); // shows only where the icon image is missing (the image covers it)
     g.append('image').attr('href', d => `icons/${d.id}.jpg`).attr('clip-path', 'url(#round)')
-      .attr('preserveAspectRatio', 'xMidYMid slice');
+      .attr('preserveAspectRatio', 'xMidYMid slice')
+      .on('error', function () { this.style.display = 'none'; }); // no icon file: the initials stay visible instead of a broken-image glyph
     const nv = g.filter(d => d.p.vegan === false).classed('nonvegan', true).append('g').attr('class', 'nv');
     nv.append('circle').attr('r', 7);
     nv.append('path').attr('d', 'M-3,-3L3,3M3,-3L-3,3');
     return g;
   });
+
+  /* off-screen arrows (placed by placeArrows): above the icons, outside the plot clip */
+  const ARROW_IN = 9; // px from the plot edge to an arrow's centre
+  let arrowOrder = '';
+  const gArrows = svg.append('g').attr('class', 'offarrows');
+  gArrows.selectAll('g.offarrow').data(nodes, d => d.id).join(enter => {
+    const g = enter.append('g').attr('class', 'offarrow').style('--k', d => catColor(d.p)).style('display', 'none');
+    g.append('circle').attr('class', 'hit').attr('r', 12); // finger-sized, and it does not shrink with the arrow
+    g.append('path').attr('d', 'M8.5,0L-5.5,-7.5L-2,0L-5.5,7.5Z');
+    g.append('title').text(d => t('arrow_title')(pname(d.p)));
+    return g;
+  })
+    .each(function (d) { d.arrow = this; d.arrowPath = this.querySelector('path'); d.arrowOn = false; })
+    .on('pointermove', ev => { // the chart's own hover would show a card for an icon under the arrow
+      ev.stopPropagation();
+      if (state.hover) { state.hover = null; nodeSel.classed('hover', false); sizeNodes(); }
+      svg.classed('over', false);
+      hideTip();
+    })
+    .on('click', (ev, d) => { ev.stopPropagation(); hideTip(); centreOn(d); }); // a drag that starts here still pans (d3.zoom on the svg)
 
   let x0, y0, xs, ys, delaunay = null, shown = [];
 
@@ -354,7 +436,7 @@
     const mk = (m, range) => {
       const vals = P.map(p => get(p, m.path)).filter(v => finite(v) && (m.scale !== 'log' || v > 0));
       let lo = d3.min(vals), hi = d3.max(vals);
-      if (lo === undefined) { lo = 0; hi = 1; }
+      if (lo === undefined) { lo = m.scale === 'log' ? 0.1 : 0; hi = 1; }
       if (m.scale === 'log') {
         if (m.cap && hi > m.cap) hi = m.cap;
         return d3.scaleLog().domain([lo / 1.3, hi * 1.35]).range(range).clamp(false);
@@ -377,6 +459,57 @@
     baseScales();
     svg.call(zoom.transform, d3.zoomIdentity);
     render();
+  }
+
+  /* animated zoom moves: the glide's ease-out, a little longer because the whole view travels */
+  const ZOOM_MS = GLIDE_MS ? 450 : 0;
+  function zoomMove(fn, ...args) {
+    hideTip();
+    if (ZOOM_MS) svg.transition().duration(ZOOM_MS).ease(d3.easeCubicOut).call(fn, ...args);
+    else svg.call(fn, ...args);
+  }
+  /* pan (same zoom) so that this icon sits in the middle of the plot */
+  function centreOn(n) {
+    if (!n.show) return;
+    zoomMove(zoom.translateTo, ...state.t.invert([n.x, n.y]));
+  }
+
+  /* Fit view: the largest uniform zoom (within scaleExtent) at which every icon shown now fits the plot, centred.
+     Use the same unpanned coordinates as solve(). Even tiny changes from inverting the current transform
+     can change the order in which the collision simulation resolves a dense cluster. */
+  const FIT_AIR = 10; // px between the outermost icon's halo and the plot edge
+  function fitView() {
+    if (!x0 || !shown.length) return; // nothing shown: leave the view alone
+    const [kMin, kMax] = zoom.scaleExtent();
+    const pad = state.r + 3.5 + FIT_AIR;
+    const aw = W - M.l - M.r - 2 * pad, ah = H - M.t - M.b - 2 * pad;
+    const span = (list, key) => {
+      const [lo, hi] = d3.extent(list, n => n[key]);
+      return hi - lo;
+    };
+    const dx = span(shown, 'bx'), dy = span(shown, 'by');
+    const oneSpot = dx < 1e-6 && dy < 1e-6;
+    let k = oneSpot ? state.t.k : Math.min(dx ? aw / dx : kMax, dy ? ah / dy : kMax);
+    k = Math.max(kMin, Math.min(kMax, k));
+
+    // Measure the actual layout at each zoom. Offsets can change non-monotonically in a dense
+    // cluster, so keep the least clipped result if the requested padding is impossible.
+    let best;
+    const attempts = 5;
+    for (let pass = 1; pass <= attempts; pass++) {
+      const layout = relax(k, state.r);
+      const [x1, x2] = d3.extent(layout, n => n.x), [y1, y2] = d3.extent(layout, n => n.y);
+      const ex = x2 - x1 - aw, ey = y2 - y1 - ah, overflow = Math.max(ex, ey);
+      if (!best || overflow < best.overflow) {
+        best = { k, overflow, x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
+      }
+      // Allow the spread to use part of the padding, provided both halos still fit.
+      if (oneSpot || !state.spread || overflow <= FIT_AIR || k === kMin) break;
+      const reduction = Math.max(dx ? ex / dx : 0, dy ? ey / dy : 0);
+      k = pass === attempts - 1 || !reduction ? kMin : Math.max(kMin, k - reduction);
+    }
+    const tx = (M.l + W - M.r) / 2 - best.x, ty = (M.t + H - M.b) / 2 - best.y;
+    zoomMove(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(best.k));
   }
 
   function resize() {
@@ -428,11 +561,14 @@
       n.match = matches(n.p);
       n.show = ok && n.match;
       if (!ok && n.match) omitted.push(n.p);
-      if (ok) { n.tx = xs(vx); n.ty = ys(vy); }
+      if (ok) {
+        n.bx = x0(vx); n.by = y0(vy);
+        n.tx = state.t.applyX(n.bx); n.ty = state.t.applyY(n.by);
+      }
     });
     shown = nodes.filter(n => n.show);
     const r = state.r;
-    const sig = [state.spread, r, state.x, state.y, W, H, shown.map(n => n.id).join()].join('|');
+    const sig = [state.spread, r, state.x, state.y, SALT, W, H, shown.map(n => n.id).join()].join('|');
     const k = state.t.k, fresh = sig !== layout.sig;
     if (fresh || (k !== layout.k && (!gesture || Math.abs(Math.log(k / layout.k)) > RESOLVE_STEP))) {
       solve(r);
@@ -459,22 +595,26 @@
     const om = $('#omitted');
     if (omitted.length) {
       om.textContent = t('omitted')(omitted.length);
-      om.title = omitted.map(p => p.brand + ' ' + p.name).join('\n');
+      om.title = omitted.map(pname).join('\n');
     } else { om.textContent = ''; om.title = ''; }
   }
 
   /* target offsets (gx, gy) for the icons now shown; always solved from the true positions, so a view has one picture */
   function solve(r) {
-    shown.forEach(n => { n.x = n.tx; n.y = n.ty; n.vx = n.vy = 0; }); // d3 would carry the last run's velocities over
-    if (state.spread && shown.length > 1) {
-      const sim = d3.forceSimulation(shown)
+    relax(state.t.k, r).forEach((s, i) => { shown[i].gx = s.x - s.tx; shown[i].gy = s.y - s.ty; });
+  }
+  /* Always solve before translation, so the offsets depend only on the products and zoom. */
+  function relax(k, r) {
+    const list = shown.map(({ bx, by }) => ({ tx: k * bx, ty: k * by, x: k * bx, y: k * by }));
+    if (state.spread && list.length > 1) {
+      const sim = d3.forceSimulation(list)
         .force('x', d3.forceX(d => d.tx).strength(0.22))
         .force('y', d3.forceY(d => d.ty).strength(0.22))
         .force('collide', d3.forceCollide(r + 3).iterations(3))
         .stop();
       for (let i = 0; i < 60; i++) sim.tick();
     }
-    shown.forEach(n => { n.gx = n.x - n.tx; n.gy = n.y - n.ty; });
+    return list;
   }
   function glideTo(ms) {
     cancelAnimationFrame(glide); glide = 0;
@@ -499,6 +639,38 @@
       .attr('x1', d => d.x).attr('y1', d => d.y).attr('x2', d => d.tx).attr('y2', d => d.ty);
     gLead.selectAll('circle').data(led, d => d.id).join('circle').attr('class', 'anchor').attr('r', 2)
       .attr('cx', d => d.tx).attr('cy', d => d.ty);
+    placeArrows();
+  }
+
+  /* an icon shown under the filters but outside the plot gets an arrow on the plot's edge: its position clamped to the
+     plot rectangle, turned toward it. Far ones are smaller and fainter, and nearer ones are drawn on top. The arrow
+     nodes are made once (one per product) and only moved, so this runs every frame of a pan, zoom or glide. */
+  function placeArrows() {
+    const L = M.l + ARROW_IN, R = W - M.r - ARROW_IN, T0 = M.t + ARROW_IN, B = H - M.b - ARROW_IN;
+    const reach = 0.5 * Math.hypot(W - M.l - M.r, H - M.t - M.b);
+    /* an icon still mostly in sight needs no arrow: it counts as off once its centre is 0.4 r past the clip (#plotclip),
+       i.e. about a quarter of it still shows */
+    const g = state.r * 0.4, cL = M.l + 1 - g, cR = W - M.r + 21 + g, cT = M.t - 4 - g, cB = H - M.b + g;
+    const on = [];
+    nodes.forEach(n => {
+      const off = n.show && (n.x < cL || n.x > cR || n.y < cT || n.y > cB);
+      if (!off) {
+        if (n.arrowOn) { n.arrow.style.display = 'none'; n.arrowOn = false; }
+        return;
+      }
+      const ax = Math.max(L, Math.min(R, n.x)), ay = Math.max(T0, Math.min(B, n.y));
+      const dx = n.x - ax, dy = n.y - ay, dist = Math.hypot(dx, dy);
+      const far = dist / (dist + reach); // 0 just past the edge .. towards 1 far away
+      n.arrow.setAttribute('transform', `translate(${ax.toFixed(1)},${ay.toFixed(1)}) rotate(${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1)})`);
+      n.arrowPath.setAttribute('transform', `scale(${(1 - 0.4 * far).toFixed(2)})`);
+      n.arrow.style.opacity = (0.95 - 0.5 * far).toFixed(2);
+      if (!n.arrowOn) { n.arrow.style.display = ''; n.arrowOn = true; }
+      n.arrowRank = Math.round(dist / 40); // coarse, so the order rarely changes while panning
+      on.push(n);
+    });
+    on.sort((a, b) => b.arrowRank - a.arrowRank);
+    const order = on.map(n => n.id).join('\n');
+    if (order !== arrowOrder) { arrowOrder = order; on.forEach(n => gArrows.node().appendChild(n.arrow)); }
   }
 
   /* hovered / pinned icons grow so they stand out of a cluster */
@@ -506,6 +678,7 @@
     const rr = d => state.r * (d.id === state.hover ? 1.45 : d.id === state.pinned ? 1.25 : 1);
     nodeSel.select('.halo').attr('r', d => rr(d) + 3.5);
     nodeSel.select('.ring').attr('r', d => rr(d) + 1.25);
+    nodeSel.select('.ini').style('font-size', d => (rr(d) * 0.85).toFixed(1) + 'px');
     nodeSel.select('image').attr('x', d => -rr(d)).attr('y', d => -rr(d)).attr('width', d => 2 * rr(d)).attr('height', d => 2 * rr(d));
     nodeSel.select('.nv').attr('transform', d => `translate(${rr(d) * 0.74},${-rr(d) * 0.74})`);
   }
@@ -589,7 +762,8 @@
         const n = nodeById.get(id);
         if (!n.show) return; // no value on these axes, or filtered out: the panel is all there is to show
         if (matchMedia('(max-width: 900px)').matches) { state.panel = false; syncDetail(); } // there the panel would cover the chart
-        if (n.tx < M.l || n.tx > W - M.r || n.ty < M.t || n.ty > H - M.b) svg.call(zoom.translateTo, ...state.t.invert([n.tx, n.ty])); // panned or zoomed away: centre on it
+        // Un-stacking can put the icon outside even when its data point is inside.
+        if (n.x < M.l || n.x > W - M.r || n.y < M.t || n.y > H - M.b) svg.call(zoom.translateTo, ...state.t.invert([n.x, n.y]));
       });
       d.replaceChildren(close, toChart, card(p, true));
       d.scrollTop = 0;
@@ -630,24 +804,30 @@
 
     const head = el('div', 'card-head');
     head.style.setProperty('--k', catColor(p));
-    const ic = el('img'); ic.src = `icons/${p.id}.jpg`; ic.alt = '';
+    const ic = iconImg(p);
     const tx = el('div');
-    const nm = el('div', 'nm', `${p.brand} ${p.name}`.trim());
+    const produce = p.kind === 'produce';
+    const nm = el('div', 'nm', pname(p));
     if (p.vegan === false) nm.append(' ', el('span', 'badge bad', t('not_vegan')));
-    tx.append(nm, el('div', 'sub', [p.name_full && p.name_full !== p.name ? p.name_full : null, cat && cat.label].filter(Boolean).join(' · ')));
+    tx.append(nm, el('div', 'sub', [produce && p.brand !== (cat && cat.label) ? p.brand : null, p.name_full && p.name_full !== p.name ? p.name_full : null, cat && cat.label].filter(Boolean).join(' · ')));
     head.append(ic, tx);
     f.append(head);
 
     if (full) {
-      const ph = el('img', 'photo'); ph.src = `photos/${p.id}.jpg`; ph.alt = `${p.brand} ${p.name} — ${t('pack_photo')}`; ph.loading = 'lazy';
+      const ph = el('img', 'photo'); ph.src = `photos/${p.id}.jpg`; ph.alt = produce ? p.name : `${p.brand} ${p.name} — ${t('pack_photo')}`; ph.loading = 'lazy';
+      ph.addEventListener('error', () => ph.remove(), { once: true }); // no picture yet: leave it out
       f.append(ph);
     }
 
     const kv = el('div', 'kv');
     const addKv = (label, value) => { const s = el('span', null, label + ' '); s.append(el('b', null, value)); kv.append(s); };
-    addKv(t('price'), p.price != null ? FMT.eur(p.price) : t('unknown'));
-    if (p.qty) addKv(t('pack'), `${p.qty} ${p.unit}` + (p.pieces ? ` (${p.pieces} ${t('pcs')})` : ''));
-    if (p.per_kg != null) addKv(p.unit === 'ml' ? t('per_l') : t('per_kg'), FMT.eur(p.per_kg));
+    const perKgPrice = produce && p.qty === 1000 && p.unit === 'g'; // generic foods priced per kg: the price is the €/kg as bought
+    addKv(t('price'), p.price != null ? FMT.eur(p.price) + (perKgPrice ? t('per_kg_bought') : '') : t('unknown'));
+    if (p.qty && !perKgPrice) addKv(t('pack'), `${p.qty} ${p.unit}` + (p.pieces ? ` (${p.pieces} ${t('pcs')})` : ''));
+    if (p.per_kg != null && !perKgPrice) addKv(p.unit === 'ml' ? t('per_l') : t('per_kg'), FMT.eur(p.per_kg));
+    if (produce && p.price != null && finite(p.edible_pct) && p.edible_pct < 100) { // price figures count only the part that is eaten
+      kv.append(el('span', null, t('edible')(FMT.pct(p.edible_pct), FMT.eur(p.c && p.c.kg))));
+    }
     if (finite(p.priority)) addKv(t('priority'), FMT.score(p.priority));
     f.append(kv);
 
@@ -726,11 +906,17 @@
       const line = (label, text) => { if (!text) return; const d = el('p'); d.style.margin = '6px 0'; d.append(el('b', null, label + ' '), document.createTextNode(text)); more.append(d); };
       if (HV === 'kcal' && SALT !== 1) line('', t('salt_note')(dc(SALT.toFixed(2))));
       line(t('why'), p.why);
-      line(t('ingredients'), p.ingredients);
+      if (!produce) line(t('ingredients'), p.ingredients); // a generic food's only ingredient is itself
       line(t('additives'), p.additives);
-      if (p.vm && p.vm.length) line(t('vm'), p.vm.map(v => `${v.name} ${dc(v.amount)} ${v.unit}` + (v.nrv ? ` (${FMT.pct(v.nrv)} ${t('nrv')})` : '')).join(', '));
+      if (p.vm && p.vm.length) line(t(produce ? 'vm_typ' : 'vm'), p.vm.map(v => `${v.name} ${dc(v.amount)} ${v.unit}` + (v.nrv ? ` (${FMT.pct(v.nrv)} ${t('nrv')})` : '')).join(', '));
+      if (produce && p.fdc && p.fdc.id) { // the USDA FoodData Central entry the nutrition comes from
+        const d = el('p'); d.style.margin = '6px 0';
+        const a = el('a', null, `USDA FoodData Central #${p.fdc.id}` + (p.fdc.desc ? ` (${p.fdc.desc})` : ''));
+        a.href = `https://fdc.nal.usda.gov/food-details/${encodeURIComponent(p.fdc.id)}/nutrients`; a.target = '_blank'; a.rel = 'noopener';
+        d.append(el('b', null, t('n_src') + ' '), a); more.append(d);
+      }
       line(t('price_src'), p.price_note);
-      line('', t('footnote')((p.photos || []).map(i => '#' + i).join(', ')));
+      line('', produce ? t('footnote_produce') : t('footnote')((p.photos || []).map(i => '#' + i).join(', ')));
       f.append(more);
     }
     return f;
@@ -786,7 +972,7 @@
         if (c.key === 'name') {
           td.className = 'l name';
           const row = el('div', 'row'); row.style.setProperty('--k', catColor(p));
-          const im = el('img'); im.src = `icons/${p.id}.jpg`; im.alt = ''; im.loading = 'lazy';
+          const im = iconImg(p); im.loading = 'lazy';
           const cellText = el('div'); const n1 = el('div', null, p.name);
           if (p.vegan === false) n1.append(' ', el('span', 'badge bad', t('not_vegan')));
           cellText.append(n1, el('div', 'b', p.brand));

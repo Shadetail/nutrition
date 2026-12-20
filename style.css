@@ -16,6 +16,8 @@
   /* categorical slots (fixed order) */
   --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600;
   --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647;
+  /* generic foods: vegetables lime, fruit magenta, legumes brown, mushrooms slate, nuts & seeds dark brown */
+  --c9: #7fa300; --c10: #be2eab; --c11: #8a4a14; --c12: #5f7380; --c13: #3f2e18;
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
 }
 @media (prefers-color-scheme: dark) {
@@ -36,6 +38,7 @@
     --meter-bg: #303030;
     --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
     --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
+    --c9: #a9c719; --c10: #b543c9; --c11: #98572a; --c12: #9aaec2; --c13: #e3c9a0;
     --shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
   }
 }
@@ -47,6 +50,7 @@
   --meter: #338ced; --meter-bg: #303030;
   --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
   --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
+  --c9: #a9c719; --c10: #b543c9; --c11: #98572a; --c12: #9aaec2; --c13: #e3c9a0;
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
 }
 
@@ -88,13 +92,19 @@ body {
 .ctl { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 12.5px; white-space: nowrap; }
 .ctl.grow { flex: 1 1 140px; min-width: 120px; max-width: 260px; }
 .ctl.grow input { width: 100%; }
-select, input[type="search"], #reset {
+select, input[type="search"], #reset, #fit {
   font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px;
 }
 select { max-width: 250px; }
-#reset { cursor: pointer; }
-#reset:hover, .chip:hover { background: var(--wash); }
+#reset, #fit { cursor: pointer; }
+#reset:hover, #fit:hover, .chip:hover { background: var(--wash); }
+/* Fit view + Reset view: one joined pair, so they wrap together */
+.viewbtns { display: inline-flex; white-space: nowrap; }
+#fit { border-radius: 6px 0 0 6px; }
+#fit + #reset { margin-left: -1px; border-radius: 0 6px 6px 0; }
+#fit[hidden] { display: none; }
+#fit[hidden] + #reset { margin-left: 0; border-radius: 6px; }
 .ctl.size input { width: 84px; accent-color: var(--accent); }
 .ctl.check input { accent-color: var(--accent); margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -107,6 +117,13 @@ select { max-width: 250px; }
 .chip .n { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .chip[aria-pressed="false"] { color: var(--text-2); background: transparent; }
 .chip[aria-pressed="false"] .dot { background: transparent; box-shadow: inset 0 0 0 2px var(--k); opacity: .6; }
+/* Packaged / Fresh & basic foods: a shortcut that sets the category chips (app.js, shown when both kinds are present) */
+.kinds { display: inline-flex; gap: 2px; background: var(--wash); border-radius: 999px; padding: 2px; }
+.kinds button {
+  border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 550;
+  padding: 2px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.kinds button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
 
 main { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; padding: 0 16px 16px; }
 .view { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; }
@@ -135,8 +152,16 @@ main { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; padding: 0 16px 
 .node.pinned .halo, .node.hover .halo { fill: var(--text); }
 .bands line { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 3 4; }
 .bands text { fill: var(--text-2); font-size: 11.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+/* off-screen arrows (app.js placeArrows): only the arrows take the pointer, so pan/zoom starts anywhere else */
+.offarrows { pointer-events: none; }
+.offarrow { cursor: pointer; }
+.offarrow .hit { fill: transparent; pointer-events: all; }
+.offarrow path { fill: var(--k); stroke: var(--surface); stroke-width: 1.4; stroke-linejoin: round; pointer-events: none; }
+.offarrow:hover path { stroke: var(--text); }
 .node .nv circle { fill: var(--bad); stroke: var(--surface); stroke-width: 1.5; }
 .node .nv path { stroke: #fff; stroke-width: 1.8; stroke-linecap: round; fill: none; }
+/* initials under the icon image: seen only when the icon file is missing */
+.node .ini { fill: var(--k); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .node.nonvegan image { filter: saturate(.55); }
 .badge { display: inline-block; font-size: 10.5px; font-weight: 650; letter-spacing: .02em; padding: 0 6px; border-radius: 999px; vertical-align: 1px; white-space: nowrap; }
 .badge.bad { color: #fff; background: var(--bad); }
@@ -194,6 +219,10 @@ body[data-view="table"] .detail .to-chart { display: inline-block; }
 .detail .photo { width: 100%; max-height: 300px; object-fit: contain; border-radius: 8px; background: var(--wash); margin: 4px 0 10px; }
 .card-head { display: flex; gap: 10px; align-items: center; }
 .card-head img { width: 44px; height: 44px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2.5px var(--k); }
+/* stand-in for a missing icon file (app.js iconImg) */
+.ini-img { display: grid; place-items: center; border-radius: 50%; flex: none; color: var(--k); font-weight: 700; background: var(--surface); }
+.card-head .ini-img { width: 44px; height: 44px; font-size: 17px; box-shadow: 0 0 0 2.5px var(--k); }
+td.name .ini-img { width: 28px; height: 28px; font-size: 12px; box-shadow: 0 0 0 2px var(--k); }
 .card-head .nm { font-weight: 650; font-size: 14.5px; line-height: 1.25; }
 .card-head .sub { color: var(--text-2); font-size: 12px; }
 .detail .card-head { padding-right: 30px; }
@@ -266,6 +295,10 @@ body.full .plot { border: 0; border-radius: 0; }
   .controls { padding: 4px 10px 8px; }
   main { padding: 0; }
   .plot, .tablewrap, .method { border-width: 1px 0 0; border-radius: 0; }
+  /* 13 category chips would take half the screen: one row that scrolls sideways instead */
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -10px; padding: 0 10px 2px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip, .kinds { flex: none; }
 }
 
 @media (max-width: 900px) {
