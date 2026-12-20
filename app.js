@@ -387,6 +387,7 @@
 
   /* off-screen arrows (placed by placeArrows): above the icons, outside the plot clip */
   const ARROW_IN = 9; // px from the plot edge to an arrow's centre
+  let arrowTop = ARROW_IN; // more when band names (OFTEN, WEEKLY...) run along the top edge: arrows go below them
   let arrowOrder = '';
   const gArrows = svg.append('g').attr('class', 'offarrows');
   gArrows.selectAll('g.offarrow').data(nodes, d => d.id).join(enter => {
@@ -550,6 +551,7 @@
       .attr('x1', b => xs(b.from)).attr('x2', b => xs(b.from)).attr('y1', M.t).attr('y2', H - M.b);
     gBands.selectAll('text').data(bands.filter(b => bx(b.to) - bx(b.from) > b.label.length * 7.8 + 10)).join('text') // ~7.7 px a letter
       .attr('x', b => (bx(b.from) + bx(b.to)) / 2).attr('y', M.t + 15).attr('text-anchor', 'middle').text(b => b.label);
+    arrowTop = gBands.selectAll('text').size() ? 28 : ARROW_IN;
     tX.attr('x', W - M.r).attr('y', H - M.title).text(fitTitle(tX, xm.axis || xm.label, xm.label, W - M.r - 8));
     tY.attr('x', 10).attr('y', 17).text(fitTitle(tY, ym.axis || ym.label, ym.short || ym.label, W - 10 - FULL_BTN));
 
@@ -646,7 +648,7 @@
      plot rectangle, turned toward it. Far ones are smaller and fainter, and nearer ones are drawn on top. The arrow
      nodes are made once (one per product) and only moved, so this runs every frame of a pan, zoom or glide. */
   function placeArrows() {
-    const L = M.l + ARROW_IN, R = W - M.r - ARROW_IN, T0 = M.t + ARROW_IN, B = H - M.b - ARROW_IN;
+    const L = M.l + ARROW_IN, R = W - M.r - ARROW_IN, T0 = M.t + arrowTop, B = H - M.b - ARROW_IN;
     const reach = 0.5 * Math.hypot(W - M.l - M.r, H - M.t - M.b);
     /* an icon still mostly in sight needs no arrow: it counts as off once its centre is 0.4 r past the clip (#plotclip),
        i.e. about a quarter of it still shows */
