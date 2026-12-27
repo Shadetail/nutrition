@@ -18,6 +18,8 @@
   --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647;
   /* generic foods: vegetables lime, fruit magenta, legumes brown, mushrooms slate, nuts & seeds dark brown */
   --c9: #7fa300; --c10: #be2eab; --c11: #8a4a14; --c12: #5f7380; --c13: #3f2e18;
+  /* the rest of the shop: cans and peanut butter take the colour of the same food fresh, with a dashed ring; bread, fish, meat, dairy */
+  --c14: var(--c11); --c15: var(--c9); --c16: var(--c13); --c17: #908071; --c18: #1d4d69; --c19: #7a1f49; --c20: #460e82;
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
 }
 @media (prefers-color-scheme: dark) {
@@ -39,6 +41,7 @@
     --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
     --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
     --c9: #a9c719; --c10: #b543c9; --c11: #98572a; --c12: #9aaec2; --c13: #e3c9a0;
+    --c17: #f5dc3a; --c18: #77f0fd; --c19: #aa3f72; --c20: #d7a6fc;
     --shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
   }
 }
@@ -51,6 +54,7 @@
   --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
   --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
   --c9: #a9c719; --c10: #b543c9; --c11: #98572a; --c12: #9aaec2; --c13: #e3c9a0;
+  --c17: #f5dc3a; --c18: #77f0fd; --c19: #aa3f72; --c20: #d7a6fc;
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
 }
 
@@ -114,6 +118,8 @@ select { max-width: 250px; }
   border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px 3px 7px;
 }
 .chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--k); flex: none; }
+.chip .dot.dash, .chip[aria-pressed="false"] .dot.dash { background: transparent; box-shadow: none; border: 2.5px dotted var(--k); width: 12px; height: 12px; margin: 0 -1px; }
+.chip[hidden] { display: none; }
 .chip .n { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .chip[aria-pressed="false"] { color: var(--text-2); background: transparent; }
 .chip[aria-pressed="false"] .dot { background: transparent; box-shadow: inset 0 0 0 2px var(--k); opacity: .6; }
@@ -144,6 +150,7 @@ main { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; padding: 0 16px 
 .leader { stroke: var(--axis); stroke-width: 1; }
 .anchor { fill: var(--text-2); }
 .node .ring { fill: var(--surface); stroke: var(--k); stroke-width: 2.5; }
+.node.dash .ring { stroke-dasharray: 5 3; }
 .node .halo { fill: var(--surface); }
 .node image { pointer-events: none; }
 .node { transition: opacity .15s; }
@@ -170,6 +177,25 @@ main { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; padding: 0 16px 
 .verdict .band.staple, .verdict .band.often { color: var(--good); }
 .verdict .band.occasional { color: var(--bad); }
 .ctl.check[hidden] { display: none; }
+/* contaminants and disease risks: points off, with the reason (app.js card) */
+.ev { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--text-2); padding-left: 9px; border-left: 3px solid var(--bad); }
+.ev b { color: var(--text); font-weight: 650; }
+.ev b:first-child { color: var(--bad); font-variant-numeric: tabular-nums; }
+.ev a, .small a { color: var(--accent); }
+.pick { margin: -2px 0 6px; font-size: 12.5px; color: var(--text-2); }
+.pick.yes { color: var(--good); font-weight: 600; }
+/* the other brands of the same kind */
+.similar { display: flex; flex-direction: column; border: 1px solid var(--grid); border-radius: 8px; overflow: hidden; }
+.similar button {
+  display: grid; grid-template-columns: 24px 1fr auto auto; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 3px 8px;
+  font: inherit; font-size: 12.5px; text-align: left; color: var(--text); background: transparent; border: 0; border-bottom: 1px solid var(--grid); cursor: pointer;
+}
+.similar button:last-child { border-bottom: 0; }
+.similar button:hover { background: var(--wash); }
+.similar button.me { background: color-mix(in srgb, var(--accent) 12%, transparent); cursor: default; }
+.similar img, .similar .ini-img { width: 24px; height: 24px; border-radius: 50%; font-size: 10px; }
+.similar .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.similar .num { color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .corner {
   position: absolute; font-size: 11.5px; color: var(--text-2); pointer-events: none;
   background: color-mix(in srgb, var(--surface) 82%, transparent); padding: 2px 6px; border-radius: 4px;
@@ -283,6 +309,8 @@ td .mini i { display: block; height: 100%; background: var(--meter); border-radi
 .prose td, .prose th { text-align: left; white-space: normal; }
 .prose code { background: var(--wash); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
 .prose .muted { color: var(--text-2); }
+.prose a, .prose summary { color: var(--accent); }
+.prose summary { cursor: pointer; margin: 8px 0; }
 
 /* full screen: nothing but the chart (and the detail panel when something is pinned) */
 body.full .top, body.full .controls { display: none; }
@@ -293,12 +321,20 @@ body.full .plot { border: 0; border-radius: 0; }
 @media (max-width: 700px) {
   .top { flex-wrap: wrap; padding: 8px 10px 4px; gap: 6px 10px; }
   .controls { padding: 4px 10px 8px; }
+  .controls .row { gap: 7px 10px; }
+  .ctl.axis-sel { flex: 1 1 44%; min-width: 0; } /* both axis menus on one row */
+  .axis-sel select { flex: 1 1 0; min-width: 0; width: 0; }
+  #best-n { display: none; }
   main { padding: 0; }
   .plot, .tablewrap, .method { border-width: 1px 0 0; border-radius: 0; }
-  /* 13 category chips would take half the screen: one row that scrolls sideways instead */
+  /* the category chips would take half the screen: one row that scrolls sideways instead */
   .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -10px; padding: 0 10px 2px; }
   .chips::-webkit-scrollbar { display: none; }
   .chip, .kinds { flex: none; }
+  .prose { min-width: 0; padding: 14px 14px 40px; overflow-wrap: anywhere; }
+  .prose ul, .prose ol { padding-left: 22px; }
+  .prose table { display: block; overflow-x: auto; }
+  .prose td, .prose th { padding: 5px 6px; overflow-wrap: normal; }
 }
 
 @media (max-width: 900px) {

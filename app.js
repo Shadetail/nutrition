@@ -7,7 +7,7 @@
   const T = {
     en: {
       chip_title: 'Click to show/hide · double-click to show only this',
-      hide_nv: n => `Hide the ${n} non-vegan`,
+      hide_nv: n => `Hide the ${n} non-vegan`, best_hides: n => ` (hides ${n})`,
       omitted: n => `${n} not plotted (no value on one of these axes) — see Table`,
       close: 'Close details', not_vegan: 'Not vegan', pack_photo: 'pack photo',
       price: 'Price', unknown: 'unknown', pack: 'Pack', pcs: 'pcs', per_l: 'Per litre', per_kg: 'Per kg', priority: 'Buy priority',
@@ -26,8 +26,11 @@
       vm_typ: 'Typical natural vitamins/minerals per 100 g:', n_src: 'Nutrition source:',
       per_kg_bought: '/kg as bought', edible: (pct, eur) => `${pct} edible → ${eur} per edible kg`,
       footnote_produce: '* Nutri-Score letter computed from the typical nutrition values with the 2023 algorithm; shown for comparison only, it is not part of the health score.',
-      kind_aria: 'Kind of food', kind_all: 'All', kind_packaged: 'Packaged', kind_produce: 'Fresh & basic foods',
-      kind_title: 'Show packaged products, fresh & basic foods (vegetables, fruit, legumes, mushrooms, nuts), or both',
+      footnote_shop: '* Nutri-Score letter computed from the label with the 2023 algorithm; shown for comparison only, it is not part of the health score.',
+      kind_aria: 'Kind of food', kind_all: 'All', kind_aisle: 'Vegan aisle', kind_pantry: 'Cans, bread, peanut butter', kind_produce: 'Fresh & basic', kind_animal: 'Meat, fish & dairy',
+      kind_title: 'Show one part of the shop, or all of it. “Meat, fish & dairy” also shows the non-vegan foods.',
+      best_of: (n, g) => `Best of ${n}: ${g}`, best_not: (g, w) => `${g}: the best pick is ${w}`, similar_h: (n, g) => `Same kind: ${g} (${n})`,
+      similar_note: 'Best pick first. Health counts twice as much as price.', lbl_src: 'Label data:', health: 'health',
       footnote: ph => `* Nutri-Score letter computed from the label with the 2023 algorithm; shown for comparison only, it is not part of the health score. Source photos: ${ph}.`,
       col_product: 'Product', col_cat: 'Category', col_band: 'How often',
       full_on: 'Full screen', full_off: 'Exit full screen', show_chart: 'Show on chart',
@@ -66,8 +69,13 @@
       vm_typ: 'Tipični prirodni vitamini/minerali na 100 g:', n_src: 'Izvor nutritivnih vrijednosti:',
       per_kg_bought: '/kg pri kupnji', edible: (pct, eur) => `${pct} jestivo → ${eur} po kg jestivog dijela`,
       footnote_produce: '* Nutri-Score slovo izračunato je iz tipičnih nutritivnih vrijednosti algoritmom iz 2023.; prikazano je samo radi usporedbe i nije dio zdravstvene ocjene.',
-      kind_aria: 'Vrsta hrane', kind_all: 'Sve', kind_packaged: 'Pakirano', kind_produce: 'Svježe i osnovne namirnice',
-      kind_title: 'Prikaži pakirane proizvode, svježe i osnovne namirnice (povrće, voće, mahunarke, gljive, orašaste plodove) ili oboje',
+      footnote_shop: '* Nutri-Score slovo izračunato je iz deklaracije algoritmom iz 2023.; prikazano je samo radi usporedbe i nije dio zdravstvene ocjene.',
+      kind_aria: 'Vrsta hrane', kind_all: 'Sve', kind_aisle: 'Veganski odjel', kind_pantry: 'Konzerve, kruh, kikiriki maslac', kind_produce: 'Svježe i osnovno', kind_animal: 'Meso, riba i mliječno',
+      kind_title: 'Prikaži jedan dio trgovine ili sve. „Meso, riba i mliječno” prikazuje i neveganske namirnice.',
+      best_label: 'Samo najbolji od svake vrste', best_title: 'Kad više marki nudi isto (kukuruz, mahune, maslac od kikirikija…), prikaži samo najbolji izbor. Zdravlje se računa dvostruko više od cijene. Pretraga uvijek prikazuje sve.',
+      best_hides: n => ` (skriva ${n})`,
+      best_of: (n, g) => `Najbolji od ${n}: ${g}`, best_not: (g, w) => `${g}: najbolji izbor je ${w}`, similar_h: (n, g) => `Ista vrsta: ${g} (${n})`,
+      similar_note: 'Najbolji izbor je prvi. Zdravlje se računa dvostruko više od cijene.', lbl_src: 'Deklaracija:', health: 'zdravlje',
       footnote: ph => `* Nutri-Score slovo izračunato je iz deklaracije algoritmom iz 2023.; prikazano je samo radi usporedbe i nije dio zdravstvene ocjene. Izvorne fotografije: ${ph}.`,
       col_product: 'Proizvod', col_cat: 'Kategorija', col_band: 'Koliko često',
       full_on: 'Cijeli zaslon', full_off: 'Izađi iz cijelog zaslona', show_chart: 'Prikaži na grafikonu',
@@ -83,6 +91,8 @@
     const H = window.NUTRI_HR, D0 = window.NUTRI;
     Object.assign(D0.meta, H.meta);
     D0.categories.forEach(c => { c.label = H.categories[c.key] || c.label; });
+    Object.keys(D0.groups || {}).forEach(g => { D0.groups[g].label = (H.groups || {})[g] || D0.groups[g].label; });
+    D0.evidence = H.evidence || D0.evidence;
     D0.scores.forEach(sc => Object.assign(sc, H.scores[sc.path] || {}));
     ['x', 'y'].forEach(ax => H.metrics[ax].forEach(m => Object.assign(D0.metrics[ax].find(o => o.key === m.key) || {}, m)));
     D0.products.forEach(p => { p.name_en_label = p.name; Object.assign(p, H.products[p.id] || {}); });
@@ -150,7 +160,7 @@
       const o = b.slice().sort((x, y) => y - x);
       const t1 = c01((o[0] - K.ceil_start) / (1 - K.ceil_start)), t2 = c01((o[1] - K.ceil_start) / (1 - K.ceil_start));
       const ceiling = 100 - (100 - K.cap_one) * t1 - (K.cap_one - K.cap_two) * t1 * t2;
-      const overall = Math.max(0, Math.min(100, Math.min(raw, ceiling) + p.k.adj));
+      const overall = Math.min(p.k.max || 100, Math.max(0, Math.min(100, Math.min(raw, ceiling) + p.k.adj)));
       p.s.limits = L; p.s.overall = overall;
       p.band = K.bands.find(x => overall >= x[0])[1];
       p.priority = p.s.value != null ? Math.sqrt(overall * p.s.value) : null;
@@ -201,9 +211,10 @@
   const catColor = p => `var(--c${(CAT.get(p.cat) || { slot: 1 }).slot})`;
   const initials = p => (p.name || p.id).replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2); // stand-in for a missing icon
   const pname = p => (p.kind === 'produce' ? p.name : `${p.brand} ${p.name}`.trim()); // generic foods have a kind, not a brand
+  const iconSrc = p => `icons/${p.pic != null && p.pic !== 'own' ? p.pic || 'g_' + p.dup : p.id}.jpg`; // pic: 'own' photo, '' = the picture of its kind
   /* an <img> icon whose file is missing becomes a coloured circle with the initials */
   const iconImg = (p, cls) => {
-    const im = el('img', cls); im.src = `icons/${p.id}.jpg`; im.alt = '';
+    const im = el('img', cls); im.src = iconSrc(p); im.alt = '';
     im.addEventListener('error', () => { const s = el('span', 'ini-img' + (cls ? ' ' + cls : ''), initials(p)); im.replaceWith(s); }, { once: true });
     return im;
   };
@@ -212,7 +223,7 @@
   const state = {
     x: MX[0].key, y: MY[0].key,
     cats: new Set(categories.map(c => c.key)),
-    q: '', r: 22, spread: true, hideNV: true,
+    q: '', r: 22, spread: true, hideNV: true, best: true, autoNV: false,
     pinned: null, panel: false, hover: null,
     t: d3.zoomIdentity,
     view: 'chart',
@@ -246,18 +257,22 @@
 
   const chips = $('#chips');
   /* kind of food: packaged products vs generic foods (categories with kind 'produce'); a shortcut that sets the category chips */
-  const KIND = {
-    all: categories.map(c => c.key),
-    packaged: categories.filter(c => c.kind !== 'produce').map(c => c.key),
-    produce: categories.filter(c => c.kind === 'produce').map(c => c.key),
-  };
-  const kinds = P.some(p => p.kind === 'produce') && P.some(p => p.kind !== 'produce') ? el('div', 'kinds') : null;
+  const KIND = { all: categories.map(c => c.key) };
+  ['aisle', 'pantry', 'produce', 'animal'].forEach(k => { const cs = categories.filter(c => (c.kind || 'aisle') === k).map(c => c.key); if (cs.length) KIND[k] = cs; });
+  const kinds = Object.keys(KIND).length > 2 ? el('div', 'kinds') : null;
   if (kinds) {
     kinds.setAttribute('role', 'group'); kinds.setAttribute('aria-label', t('kind_aria')); kinds.title = t('kind_title');
-    ['all', 'packaged', 'produce'].forEach(k => {
+    Object.keys(KIND).forEach(k => {
       const b = el('button', null, t('kind_' + k));
       b.type = 'button'; b.dataset.kind = k;
-      b.addEventListener('click', () => { state.cats = new Set(KIND[k]); syncChips(); render(); });
+      b.addEventListener('click', () => {
+        state.cats = new Set(KIND[k]);
+        // asking for meat, fish & dairy means wanting to see them: the non-vegan filter opens, and closes again on the way back
+        if (k === 'animal' && state.hideNV) { state.hideNV = false; state.autoNV = true; }
+        else if (k !== 'animal' && state.autoNV) { state.hideNV = true; state.autoNV = false; }
+        $('#hide-nv').checked = state.hideNV;
+        syncChips(); render();
+      });
       kinds.append(b);
     });
     chips.appendChild(kinds);
@@ -268,7 +283,7 @@
     b.style.setProperty('--k', `var(--c${c.slot})`);
     b.setAttribute('aria-pressed', 'true');
     b.title = t('chip_title');
-    b.append(el('span', 'dot'), el('span', null, c.label), el('span', 'n'));
+    b.append(el('span', 'dot' + (c.dash ? ' dash' : '')), el('span', null, c.label), el('span', 'n'));
     b.addEventListener('click', () => {
       state.cats.has(c.key) ? state.cats.delete(c.key) : state.cats.add(c.key);
       syncChips(); render();
@@ -280,11 +295,33 @@
     b.dataset.key = c.key;
     chips.appendChild(b);
   });
+
+  /* ---------- best of each kind: when several brands sell the same thing (group `dup`), keep only the best pick.
+     pick = cube root of health² × value for money: health counts twice as much as price, with the scores now on screen
+     (health view, salt setting). The value here may pass 100 (the shown value score stops there), or the price would not count
+     between two cheap brands. Chosen among what the non-vegan filter lets through. A search always shows every match. */
+  let hiddenDup = new Set();
+  const [V_BEST, V_WORST] = D.meta.value;
+  const pickValue = p => Math.max(1, 100 * Math.log(V_WORST / p.c.day) / Math.log(V_WORST / V_BEST));
+  const pickScore = p => (p.c.day ? Math.cbrt(p.s.overall * p.s.overall * pickValue(p)) : -1);
+  const byPick = (a, b) => pickScore(b) - pickScore(a) || (a.c.day || 1e9) - (b.c.day || 1e9) || b.s.overall - a.s.overall;
+  const groupOf = p => (p.dup && D.groups && D.groups[p.dup] ? P.filter(q => q.dup === p.dup && !(state.hideNV && q.vegan === false)).sort(byPick) : []);
+  function refreshBest() {
+    hiddenDup = new Set();
+    Object.keys(D.groups || {}).forEach(g => {
+      P.filter(p => p.dup === g && !(state.hideNV && p.vegan === false)).sort(byPick).slice(1).forEach(p => hiddenDup.add(p.id));
+    });
+    const txt = $('#best-n');
+    if (txt) txt.textContent = t('best_hides')(P.filter(p => hiddenDup.has(p.id) && state.cats.has(p.cat)).length);
+  }
+
   function syncChips() {
     if (!state.cats.size) state.cats = new Set(KIND.all);
+    refreshBest();
     chips.querySelectorAll('.chip').forEach(b => {
+      b.hidden = state.hideNV && !P.some(p => p.cat === b.dataset.key && p.vegan !== false); // nothing in it while non-vegan foods are hidden
       b.setAttribute('aria-pressed', String(state.cats.has(b.dataset.key)));
-      b.querySelector('.n').textContent = P.filter(p => p.cat === b.dataset.key && !(state.hideNV && p.vegan === false)).length; // what the chip would show
+      b.querySelector('.n').textContent = P.filter(p => p.cat === b.dataset.key && !(state.hideNV && p.vegan === false) && !(state.best && !state.q && hiddenDup.has(p.id))).length; // what the chip would show
     });
     if (kinds) kinds.querySelectorAll('button').forEach(b => { // pressed when the chips show exactly that kind
       const want = KIND[b.dataset.kind];
@@ -294,7 +331,7 @@
   /* a reload can restore old form values: the controls follow the state, not the other way round */
   $('#search').value = state.q; $('#size').value = state.r; $('#spread').checked = state.spread;
   syncChips();
-  $('#search').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); render(); });
+  $('#search').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); syncChips(); render(); });
   $('#size').addEventListener('input', e => { state.r = +e.target.value; draw(); });
   $('#spread').addEventListener('change', e => { state.spread = e.target.checked; draw(); });
   if (HV === 'kcal') {
@@ -302,7 +339,7 @@
     $('#salt').value = SALT; showSalt();
     if (LANG === 'hr') $('#salt-label').title = t('salt_title');
     $('#salt').addEventListener('input', e => {
-      SALT = Math.round(+e.target.value * 100) / 100; showSalt(); rescore();
+      SALT = Math.round(+e.target.value * 100) / 100; showSalt(); rescore(); syncChips();
       try { localStorage.setItem('salt', SALT); } catch (err) { /* not saved */ }
       render();
       tip.dataset.id = ''; // cached tooltip shows the old numbers
@@ -320,12 +357,24 @@
     $('#nv-label').hidden = false;
     $('#nv-text').textContent = t('hide_nv')(nvCount);
     $('#hide-nv').checked = state.hideNV;
-    $('#hide-nv').addEventListener('change', e => { state.hideNV = e.target.checked; syncChips(); render(); });
+    $('#hide-nv').addEventListener('change', e => { state.hideNV = e.target.checked; state.autoNV = false; syncChips(); render(); });
+  }
+  if (Object.keys(D.groups || {}).length) {
+    try { state.best = localStorage.getItem('best') !== '0'; } catch (e) { /* storage blocked: on */ }
+    $('#best-label').hidden = false;
+    $('#best').checked = state.best;
+    if (LANG === 'hr') $('#best-label').title = t('best_title');
+    $('#best').addEventListener('change', e => {
+      state.best = e.target.checked;
+      try { localStorage.setItem('best', state.best ? '1' : '0'); } catch (err) { /* not saved */ }
+      syncChips(); render();
+    });
+    syncChips();
   }
   $('#reset').addEventListener('click', () => {
     state.cats = new Set(KIND.all);
     state.q = ''; $('#search').value = '';
-    state.hideNV = true; $('#hide-nv').checked = true;
+    state.hideNV = true; state.autoNV = false; $('#hide-nv').checked = true;
     syncChips(); resetZoom();
   });
   $('#reset').title = t('reset_title');
@@ -346,8 +395,9 @@
     if (v === 'table') renderTable();
   }
 
+  const tuckedAway = id => state.best && !state.q && hiddenDup.has(id);
   const matches = p =>
-    state.cats.has(p.cat) && !(state.hideNV && p.vegan === false) &&
+    state.cats.has(p.cat) && !(state.hideNV && p.vegan === false) && !(tuckedAway(p.id) && p.id !== state.pinned) && // the product whose card is open stays on the chart
     (!state.q || (p.brand + ' ' + p.name + ' ' + (p.name_full || '') + ' ' + (p.name_en || '') + ' ' + (p.name_en_label || '') + ' ' + (p.type || '')).toLowerCase().includes(state.q));
 
   /* ---------- chart scaffolding ---------- */
@@ -372,11 +422,11 @@
   const nodes = P.map(p => ({ p, id: p.id, x: 0, y: 0, tx: 0, ty: 0, show: false }));
   const nodeById = new Map(nodes.map(n => [n.id, n]));
   const nodeSel = gNodes.selectAll('g.node').data(nodes, d => d.id).join(enter => {
-    const g = enter.append('g').attr('class', 'node').style('--k', d => catColor(d.p));
+    const g = enter.append('g').attr('class', d => 'node' + ((CAT.get(d.p.cat) || {}).dash ? ' dash' : '')).style('--k', d => catColor(d.p));
     g.append('circle').attr('class', 'halo');
     g.append('circle').attr('class', 'ring');
     g.append('text').attr('class', 'ini').text(d => initials(d.p)); // shows only where the icon image is missing (the image covers it)
-    g.append('image').attr('href', d => `icons/${d.id}.jpg`).attr('clip-path', 'url(#round)')
+    g.append('image').attr('clip-path', 'url(#round)') // its file is set when the icon is first shown (draw)
       .attr('preserveAspectRatio', 'xMidYMid slice')
       .on('error', function () { this.style.display = 'none'; }); // no icon file: the initials stay visible instead of a broken-image glyph
     const nv = g.filter(d => d.p.vegan === false).classed('nonvegan', true).append('g').attr('class', 'nv');
@@ -581,6 +631,7 @@
     nodeSel.style('display', d => (d.show ? null : 'none'))
       .classed('pinned', d => d.id === state.pinned)
       .classed('hover', d => d.id === state.hover);
+    nodeSel.each(function (d) { if (d.show && !d.pic) { d.pic = true; this.querySelector('image').setAttribute('href', iconSrc(d.p)); } });
     sizeNodes();
     placeNodes();
 
@@ -748,6 +799,7 @@
   function hideTip() { tip.hidden = true; }
 
   function pin(id) {
+    const tucked = id !== state.pinned && [state.pinned, id].some(i => i && tuckedAway(i));
     state.pinned = id;
     state.panel = !!id;
     const d = $('#detail');
@@ -761,6 +813,7 @@
       toChart.type = 'button';
       toChart.addEventListener('click', () => {
         setView('chart');
+        if (tuckedAway(id)) render();
         const n = nodeById.get(id);
         if (!n.show) return; // no value on these axes, or filtered out: the panel is all there is to show
         if (matchMedia('(max-width: 900px)').matches) { state.panel = false; syncDetail(); } // there the panel would cover the chart
@@ -771,6 +824,7 @@
       d.scrollTop = 0;
     }
     syncDetail();
+    if (tucked && state.view === 'chart') render(); // another brand of a kind comes onto the chart with its card, and leaves with it
     nodeSel.classed('pinned', n => n.id === state.pinned);
     nodeSel.filter(n => n.id === state.pinned).raise();
     sizeNodes();
@@ -808,14 +862,14 @@
     head.style.setProperty('--k', catColor(p));
     const ic = iconImg(p);
     const tx = el('div');
-    const produce = p.kind === 'produce';
+    const produce = p.kind === 'produce', shop = p.kind === 'shop';
     const nm = el('div', 'nm', pname(p));
     if (p.vegan === false) nm.append(' ', el('span', 'badge bad', t('not_vegan')));
     tx.append(nm, el('div', 'sub', [produce && p.brand !== (cat && cat.label) ? p.brand : null, p.name_full && p.name_full !== p.name ? p.name_full : null, cat && cat.label].filter(Boolean).join(' · ')));
     head.append(ic, tx);
     f.append(head);
 
-    if (full) {
+    if (full && !(shop && p.pic !== 'own')) { // a shop food without a pack photo has only its kind's small picture
       const ph = el('img', 'photo'); ph.src = `photos/${p.id}.jpg`; ph.alt = produce ? p.name : `${p.brand} ${p.name} — ${t('pack_photo')}`; ph.loading = 'lazy';
       ph.addEventListener('error', () => ph.remove(), { once: true }); // no picture yet: leave it out
       f.append(ph);
@@ -827,7 +881,7 @@
     addKv(t('price'), p.price != null ? FMT.eur(p.price) + (perKgPrice ? t('per_kg_bought') : '') : t('unknown'));
     if (p.qty && !perKgPrice) addKv(t('pack'), `${p.qty} ${p.unit}` + (p.pieces ? ` (${p.pieces} ${t('pcs')})` : ''));
     if (p.per_kg != null && !perKgPrice) addKv(p.unit === 'ml' ? t('per_l') : t('per_kg'), FMT.eur(p.per_kg));
-    if (produce && p.price != null && finite(p.edible_pct) && p.edible_pct < 100) { // price figures count only the part that is eaten
+    if (p.price != null && finite(p.edible_pct) && p.edible_pct < 100) { // price figures count only the part that is eaten
       kv.append(el('span', null, t('edible')(FMT.pct(p.edible_pct), FMT.eur(p.c && p.c.kg))));
     }
     if (finite(p.priority)) addKv(t('priority'), FMT.score(p.priority));
@@ -842,6 +896,11 @@
       v.append(pre, el('b', 'band ' + p.band, BAND_TEXT[p.band] || p.band), post);
       sc.append(v);
     }
+    const same = groupOf(p);
+    if (same.length > 1) { // is this the pick of its kind, and if not, which one is
+      const g = D.groups[p.dup].label, b = same[0];
+      sc.append(el('p', 'pick' + (b.id === p.id ? ' yes' : ''), b.id === p.id ? t('best_of')(same.length, g) : t('best_not')(g, pname(b))));
+    }
     const meters = el('div', 'meters');
     D.scores.forEach(s => {
       const v = get(p, s.path);
@@ -851,6 +910,12 @@
       meters.append(lab, bar, el('span', 'val', FMT.score(v)));
     });
     sc.append(meters);
+    (p.ev || []).forEach(k => { // contaminants and disease risks the formulas cannot see
+      const [pts, label, why, src] = D.evidence[k];
+      const e = el('p', 'ev'); e.append(el('b', null, String(pts).replace('-', '−')), ' ', el('b', null, label));
+      if (full) { e.append(': ' + why + '. '); if (src) { const a = el('a', null, src[0]); a.href = src[1]; a.target = '_blank'; a.rel = 'noopener'; e.append(a); } }
+      sc.append(e);
+    });
     f.append(sc);
 
     /* price for nutrition */
@@ -904,21 +969,37 @@
     (p.flags || []).forEach(fl => f.append(el('p', 'note flag', fl)));
 
     if (full) {
+      if (same.length > 1) { // the other brands: the list the toggle hides, one click away
+        const s = el('div', 'sect'); s.append(el('h3', null, t('similar_h')(same.length, D.groups[p.dup].label)));
+        const ul = el('div', 'similar');
+        same.forEach(q => {
+          const b = el('button', q.id === p.id ? 'me' : null); b.type = 'button';
+          b.append(iconImg(q), el('span', 'nm', q.kind === 'shop' ? q.brand : pname(q)), el('span', 'num', `${FMT.score(q.s.overall)} ${t('health')}`), el('span', 'num', FMT.eur(q.per_kg) + (q.unit === 'ml' ? '/l' : '/kg')));
+          if (q.id !== p.id) b.addEventListener('click', () => pin(q.id));
+          ul.append(b);
+        });
+        s.append(ul, el('p', 'small', t('similar_note'))); f.append(s);
+      }
       const more = el('div', 'sect small');
       const line = (label, text) => { if (!text) return; const d = el('p'); d.style.margin = '6px 0'; d.append(el('b', null, label + ' '), document.createTextNode(text)); more.append(d); };
       if (HV === 'kcal' && SALT !== 1) line('', t('salt_note')(dc(SALT.toFixed(2))));
       line(t('why'), p.why);
       if (!produce) line(t('ingredients'), p.ingredients); // a generic food's only ingredient is itself
       line(t('additives'), p.additives);
-      if (p.vm && p.vm.length) line(t(produce ? 'vm_typ' : 'vm'), p.vm.map(v => `${v.name} ${dc(v.amount)} ${v.unit}` + (v.nrv ? ` (${FMT.pct(v.nrv)} ${t('nrv')})` : '')).join(', '));
+      if (p.vm && p.vm.length) line(t(produce || p.vmt ? 'vm_typ' : 'vm'), p.vm.map(v => `${v.name} ${dc(v.amount)} ${v.unit}` + (v.nrv ? ` (${FMT.pct(v.nrv)} ${t('nrv')})` : '')).join(', '));
       if (produce && p.fdc && p.fdc.id) { // the USDA FoodData Central entry the nutrition comes from
         const d = el('p'); d.style.margin = '6px 0';
         const a = el('a', null, `USDA FoodData Central #${p.fdc.id}` + (p.fdc.desc ? ` (${p.fdc.desc})` : ''));
         a.href = `https://fdc.nal.usda.gov/food-details/${encodeURIComponent(p.fdc.id)}/nutrients`; a.target = '_blank'; a.rel = 'noopener';
         d.append(el('b', null, t('n_src') + ' '), a); more.append(d);
       }
+      if (p.src && p.src.u) { // where the numbers come from: food table entry or the page with the label
+        const d = el('p'); d.style.margin = '6px 0';
+        const a = el('a', null, p.src.t); a.href = p.src.u; a.target = '_blank'; a.rel = 'noopener';
+        d.append(el('b', null, t(produce ? 'n_src' : 'lbl_src') + ' '), a); more.append(d);
+      }
       line(t('price_src'), p.price_note);
-      line('', produce ? t('footnote_produce') : t('footnote')((p.photos || []).map(i => '#' + i).join(', ')));
+      line('', produce ? t('footnote_produce') : shop && !(p.photos || []).length ? t('footnote_shop') : t('footnote')((p.photos || []).map(i => '#' + i).join(', ')));
       f.append(more);
     }
     return f;

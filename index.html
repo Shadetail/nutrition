@@ -35,10 +35,10 @@ document.documentElement.lang=window.LANG=l||"en"})();</script>
 
 <section class="controls" aria-label="Filters">
   <div class="row">
-    <label class="ctl"><span data-i18n="horizontal">Horizontal</span>
+    <label class="ctl axis-sel"><span data-i18n="horizontal">Horizontal</span>
       <select id="sel-x"></select>
     </label>
-    <label class="ctl"><span data-i18n="vertical">Vertical</span>
+    <label class="ctl axis-sel"><span data-i18n="vertical">Vertical</span>
       <select id="sel-y"></select>
     </label>
     <label class="ctl grow">
@@ -53,6 +53,7 @@ document.documentElement.lang=window.LANG=l||"en"})();</script>
       <b id="salt-val">×1</b>
     </label>
     <label class="ctl check"><input id="spread" type="checkbox" checked> <span data-i18n="spread">Un-stack overlaps</span></label>
+    <label class="ctl check" id="best-label" hidden title="When several brands sell the same thing (sweetcorn, green beans, peanut butter…), show only the best pick. Health counts twice as much as price. A search always shows everything."><input id="best" type="checkbox" checked> <span><span data-i18n="best_label">Best of each kind only</span><span id="best-n"></span></span></label>
     <label class="ctl check" id="nv-label" hidden><input id="hide-nv" type="checkbox" checked> <span id="nv-text">Hide the non-vegan</span></label>
     <span class="viewbtns"><button id="fit" type="button" data-i18n="fit" title="Zoom the chart to fit the products now shown; filters stay as they are">Fit view</button>
     <button id="reset" type="button" data-i18n="reset" title="Clear the filters (categories, search, non-vegan) and zoom the chart back out">Reset view</button></span>
