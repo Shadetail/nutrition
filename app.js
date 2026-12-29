@@ -16,15 +16,15 @@
       verdict_kcal: ['Eat ', ' · scored per 100 kcal, same rules for every product'],
       gist: {
         lead: 'Why this score: ', and: ' and ', and2: ', and ', held: 'Held back by ', also: 'Also ', plus: 'On the plus side: ', fine: 'Nothing much holds it back.',
-        good: { p: 'plenty of protein for its calories', pr: 'plenty of protein', wf: 'a whole food with plenty of fibre', w: 'a whole food', whole: 'whole ingredients', mostly: 'mostly whole ingredients', clean: 'almost no salt, saturated fat or added sugar', f: 'mostly unsaturated fat', o3: 'omega-3 fats', rich: x => 'lots of ' + x },
-        mk: { calcium: 'calcium', b12: 'vitamin B12', d: 'vitamin D', iron: 'iron', zinc: 'zinc', b2: 'riboflavin' },
-        some: ['some saturated fat', 'some salt', 'some added sugar'], nut: ['saturated fat', 'salt', 'added sugar'],
+        good: { p: 'plenty of protein for its calories', pr: 'plenty of protein', wf: 'a whole food with plenty of fibre', w: 'a whole food', whole: 'whole ingredients', mostly: 'mostly whole ingredients', clean: 'almost no salt, saturated fat or sugar', clean2: 'almost no salt or saturated fat', f: 'mostly unsaturated fat', o3: 'omega-3 fats', rich: x => 'lots of ' + x },
+        mk: { calcium: 'calcium', b12: 'vitamin B12', d: 'vitamin D', iron: 'iron', zinc: 'zinc', b2: 'riboflavin', c: 'vitamin C', folate: 'folate', potassium: 'potassium' },
+        some: ['some saturated fat', 'some salt', 'some sugar'], nut: ['saturated fat', 'salt', 'sugar'],
         bad: { p0: 'little protein for its calories', p1: 'only modest protein for its calories', w0: 'refined ingredients with little fibre', w1: 'only partly whole ingredients', wa: 'a lack of fibre and whole plants', m: 'few of the vitamins and minerals counted here', f: 'mostly saturated fat', ev: (n, x) => `${n} points off for ${x}` },
         main: (what, x) => `Mainly ${what}: ${x}.`,
         per: (g, x, pc, nut) => g >= 250 ? `100 kcal takes ${g} g of it, with ${x} g of ${nut}, ${pc} of a day’s limit` : `100 kcal of it has ${x} g, ${pc} of a day’s limit`,
         serv: (g, x, pc) => `one ${g} g serving has ${x} g, ${pc} of a day’s limit`,
         two: (g, a, b) => (g ? `one ${g} g serving` : '100 kcal of it') + ` has ${a} and ${b} of a day’s limit`,
-        cap: n => `That alone keeps it at ${n} or lower.`, sea: 'The salt is natural, from the sea.', sugar: 'Its natural sugar costs no points, because it comes in a whole food with fibre.',
+        cap: n => `That alone keeps it at ${n} or lower.`, sea: 'The salt is natural, from the sea.', sugar: 'Sugar inside whole fruit and vegetables costs no points, because it isn’t linked to harm; juice, syrup and honey count in full.',
         role: n => `Per normal serving it does better: ${n} (By role).`,
       },
       salt_note: f => `Scores are re-computed with your salt setting (×${f}); the explanation below is for ×1.`,
@@ -69,15 +69,15 @@
       verdict_kcal: ['Jesti ', ' · ocijenjeno na 100 kcal, ista pravila za sve proizvode'],
       gist: {
         lead: 'Zašto ova ocjena: ', and: ' i ', and2: ' te ', held: 'Ocjenu snižava: ', also: 'Uz to: ', plus: 'Dobre strane: ', fine: 'Ništa bitno ne snižava ocjenu.',
-        good: { p: 'mnogo proteina za te kalorije', pr: 'mnogo proteina', wf: 'cjelovita namirnica s puno vlakana', w: 'cjelovita namirnica', whole: 'cjeloviti sastojci', mostly: 'uglavnom cjeloviti sastojci', clean: 'gotovo bez soli, zasićenih masti i dodanog šećera', f: 'uglavnom nezasićene masti', o3: 'omega-3 masti', rich: x => 'puno ' + x },
-        mk: { calcium: 'kalcija', b12: 'vitamina B12', d: 'vitamina D', iron: 'željeza', zinc: 'cinka', b2: 'riboflavina' },
-        some: ['nešto zasićenih masti', 'nešto soli', 'nešto dodanog šećera'], nut: ['zasićenih masti', 'soli', 'dodanog šećera'],
+        good: { p: 'mnogo proteina za te kalorije', pr: 'mnogo proteina', wf: 'cjelovita namirnica s puno vlakana', w: 'cjelovita namirnica', whole: 'cjeloviti sastojci', mostly: 'uglavnom cjeloviti sastojci', clean: 'gotovo bez soli, zasićenih masti i šećera', clean2: 'gotovo bez soli i zasićenih masti', f: 'uglavnom nezasićene masti', o3: 'omega-3 masti', rich: x => 'puno ' + x },
+        mk: { calcium: 'kalcija', b12: 'vitamina B12', d: 'vitamina D', iron: 'željeza', zinc: 'cinka', b2: 'riboflavina', c: 'vitamina C', folate: 'folata', potassium: 'kalija' },
+        some: ['nešto zasićenih masti', 'nešto soli', 'nešto šećera'], nut: ['zasićenih masti', 'soli', 'šećera'],
         bad: { p0: 'malo proteina za te kalorije', p1: 'tek umjereno proteina za te kalorije', w0: 'rafinirani sastojci s malo vlakana', w1: 'samo dijelom cjeloviti sastojci', wa: 'nema vlakana ni cjelovitih biljaka', m: 'malo vitamina i minerala koji se ovdje boduju', f: 'uglavnom zasićene masti', ev: (n, x) => `odbitak ${n} (${x})` },
         main: (what, x) => `Najviše zbog ${what}: ${x}.`,
         per: (g, x, pc, nut) => g >= 250 ? `za 100 kcal treba ${g} g, a u tome je ${x} g ${nut}, ${pc} dnevne granice` : `100 kcal ima ${x} g, ${pc} dnevne granice`,
         serv: (g, x, pc) => `porcija od ${g} g ima ${x} g, ${pc} dnevne granice`,
         two: (g, a, b) => (g ? `porcija od ${g} g` : '100 kcal') + ` ima ${a} i ${b} dnevne granice`,
-        cap: n => `Već zbog toga ne može prijeći ${n}.`, sea: 'Sol je prirodna, iz mora.', sugar: 'Prirodni šećer ne odnosi bodove jer dolazi u cjelovitoj namirnici s vlaknima.',
+        cap: n => `Već zbog toga ne može prijeći ${n}.`, sea: 'Sol je prirodna, iz mora.', sugar: 'Šećer u cijelom voću i povrću ne odnosi bodove jer nije povezan sa štetom; sok, sirup i med računaju se u cijelosti.',
         role: n => `Po uobičajenoj porciji prolazi bolje: ${n} (Po ulozi).`,
       },
       salt_ctl: 'Sol', salt_aria: 'Strogost prema soli',
@@ -518,6 +518,10 @@
         if (m.cap && hi > m.cap) hi = m.cap;
         return d3.scaleLog().domain([lo / 1.3, hi * 1.35]).range(range).clamp(false);
       }
+      if (m.scale === 'zero') { // prices: linear from 0, so twice as high is twice the price. The dearest 5 % start above the edge, where arrows point to them
+        hi = d3.quantile(vals.sort(d3.ascending), 0.95) * 1.08;
+        return d3.scaleLinear().domain([-hi * 28 / Math.abs(range[1] - range[0]), hi]).range(range); // 28 px below 0 so an icon at €0 is whole
+      }
       if (m.domain) { lo = m.domain[0]; hi = m.domain[1]; }
       const pad = (hi - lo || 1) * 0.05;
       return d3.scaleLinear().domain([lo - pad, hi + pad]).range(range);
@@ -564,7 +568,9 @@
       const [lo, hi] = d3.extent(list, n => n[key]);
       return hi - lo;
     };
-    const dx = span(shown, 'bx'), dy = span(shown, 'by');
+    // on a price axis the few dearest foods start above the edge (baseScales); framing them would squeeze everything else
+    const inside = shown.map(n => metric(MY, state.y).scale !== 'zero' || n.by >= M.t), some = inside.some(Boolean), framed = list => (some ? list.filter((n, i) => inside[i]) : list);
+    const dx = span(framed(shown), 'bx'), dy = span(framed(shown), 'by');
     const oneSpot = dx < 1e-6 && dy < 1e-6;
     let k = oneSpot ? state.t.k : Math.min(dx ? aw / dx : kMax, dy ? ah / dy : kMax);
     k = Math.max(kMin, Math.min(kMax, k));
@@ -574,7 +580,7 @@
     let best;
     const attempts = 5;
     for (let pass = 1; pass <= attempts; pass++) {
-      const layout = relax(k, state.r);
+      const layout = framed(relax(k, state.r));
       const [x1, x2] = d3.extent(layout, n => n.x), [y1, y2] = d3.extent(layout, n => n.y);
       const ex = x2 - x1 - aw, ey = y2 - y1 - ah, overflow = Math.max(ex, ey);
       if (!best || overflow < best.overflow) {
@@ -615,6 +621,7 @@
     let yt = ys.ticks(Math.max(4, Math.round(H / 70)));
     let yfmt = fmtAxis(ym);
     if (ym.scale === 'log') yt = logTicks(ys);
+    if (ym.scale === 'zero') yt = yt.filter(v => v >= 0);
     gX.attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(xs).tickValues(xt).tickFormat(fmtAxis(xm)).tickSizeOuter(0));
     gY.attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(ys).tickValues(yt).tickFormat(yfmt).tickSizeOuter(0));
     gGrid.selectAll('line.gx').data(xt).join('line').attr('class', 'gx')
@@ -691,7 +698,8 @@
         .force('y', d3.forceY(d => d.ty).strength(0.22))
         .force('collide', d3.forceCollide(r + 3).iterations(3))
         .stop();
-      for (let i = 0; i < 60; i++) sim.tick();
+      const floor = metric(MY, state.y).scale === 'zero' ? k * y0(0) : Infinity; // crowding must not push a cheap food below a price of 0
+      for (let i = 0; i < 60; i++) { sim.tick(); list.forEach(d => { if (d.y > floor) { d.y = floor; d.vy = 0; } }); }
     }
     return list;
   }
@@ -900,7 +908,7 @@
     if (w.F && s.fat >= 75) good.push(G.good.f);
     if (s.micro >= 50 && src.mk.length) good.push(G.good.rich(src.mk.map(k => G.mk[k]).join(G.and)));
     if (animal && src.bonus >= 3) good.push(G.good.o3);
-    if (s.limits >= 90 && good.length < 3) good.push(G.good.clean);
+    if (s.limits >= 90 && good.length < 3) good.push(4 * n.sugars < 0.1 * n.kcal ? G.good.clean : G.good.clean2); // sugar inside a whole food is not counted, but it is there
 
     const lim = lost('L') + (capped ? raw - ceiling : 0), bad = [];
     if (!capped) { // under a ceiling nothing else would change the score
@@ -910,7 +918,7 @@
     }
     (p.ev || []).forEach(k => { const [pts, label] = D.evidence[k]; bad.push([Math.abs(pts), G.bad.ev(Math.abs(pts), label.charAt(0).toLowerCase() + label.slice(1).replace(/ \(.*\)/, ''))]); });
     bad.sort((x, y) => y[0] - x[0]);
-    const mainLim = at.length > 0 && lim >= 10 && lim * 1.3 >= (bad.length ? bad[0][0] : 0); // salt, saturated fat or sugar decides the score
+    const mainLim = at.length > 0 && lim >= 10 && s.overall < 65 && lim * 1.3 >= (bad.length ? bad[0][0] : 0); // salt, saturated fat or sugar decides the score
     if (!mainLim && at.length && lim >= 4) bad.push([lim, G.some[at[0]]]);
     if (!mainLim && !bad.length && lost('M') >= 7 && s.overall < 80) bad.push([lost('M'), G.bad.m]);
 
