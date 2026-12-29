@@ -6,7 +6,7 @@
   const LANG = window.LANG === 'hr' && window.NUTRI_HR ? 'hr' : 'en';
   const T = {
     en: {
-      chip_title: 'Click to show/hide · double-click to show only this',
+      chip_title: 'Click to show/hide · double-click to show only this', chip_dash: '· dashed outline: canned or jarred, in the colour of the fresh food',
       hide_nv: n => `Hide the ${n} non-vegan`, best_hides: n => ` (hides ${n})`,
       omitted: n => `${n} not plotted (no value on one of these axes) — see Table`,
       close: 'Close details', not_vegan: 'Not vegan', pack_photo: 'pack photo',
@@ -14,13 +14,26 @@
       scores_h: 'Scores (0–100, higher is better)',
       verdict: (role, g) => ['Eat ', ` · scored as a ${role}, per ${g} g serving`],
       verdict_kcal: ['Eat ', ' · scored per 100 kcal, same rules for every product'],
+      gist: {
+        lead: 'Why this score: ', and: ' and ', and2: ', and ', held: 'Held back by ', also: 'Also ', plus: 'On the plus side: ', fine: 'Nothing much holds it back.',
+        good: { p: 'plenty of protein for its calories', pr: 'plenty of protein', wf: 'a whole food with plenty of fibre', w: 'a whole food', whole: 'whole ingredients', mostly: 'mostly whole ingredients', clean: 'almost no salt, saturated fat or added sugar', f: 'mostly unsaturated fat', o3: 'omega-3 fats', rich: x => 'lots of ' + x },
+        mk: { calcium: 'calcium', b12: 'vitamin B12', d: 'vitamin D', iron: 'iron', zinc: 'zinc', b2: 'riboflavin' },
+        some: ['some saturated fat', 'some salt', 'some added sugar'], nut: ['saturated fat', 'salt', 'added sugar'],
+        bad: { p0: 'little protein for its calories', p1: 'only modest protein for its calories', w0: 'refined ingredients with little fibre', w1: 'only partly whole ingredients', wa: 'a lack of fibre and whole plants', m: 'few of the vitamins and minerals counted here', f: 'mostly saturated fat', ev: (n, x) => `${n} points off for ${x}` },
+        main: (what, x) => `Mainly ${what}: ${x}.`,
+        per: (g, x, pc, nut) => g >= 250 ? `100 kcal takes ${g} g of it, with ${x} g of ${nut}, ${pc} of a day’s limit` : `100 kcal of it has ${x} g, ${pc} of a day’s limit`,
+        serv: (g, x, pc) => `one ${g} g serving has ${x} g, ${pc} of a day’s limit`,
+        two: (g, a, b) => (g ? `one ${g} g serving` : '100 kcal of it') + ` has ${a} and ${b} of a day’s limit`,
+        cap: n => `That alone keeps it at ${n} or lower.`, sea: 'The salt is natural, from the sea.', sugar: 'Its natural sugar costs no points, because it comes in a whole food with fibre.',
+        role: n => `Per normal serving it does better: ${n} (By role).`,
+      },
       salt_note: f => `Scores are re-computed with your salt setting (×${f}); the explanation below is for ×1.`,
       money_h: 'What the money buys',
       nutrition_h: basis => `Nutrition per ${basis}`,
       energy_aria: (p, c, f) => `Energy from protein ${p}%, carbohydrate ${c}%, fat ${f}%`,
       protein: 'Protein', carbs: 'Carbs', fat: 'Fat', energy: 'Energy', fiber: 'Fiber', salt: 'Salt', sat: 'sat. fat', sugars: 'sugars',
       sat_col: 'Sat. fat', sugars_col: 'Sugars', na: 'n/a', nrv: 'NRV',
-      why: 'Why this score:', ingredients: 'Ingredients:', additives: 'Additives worth knowing:',
+      why: 'Full calculation:', ingredients: 'Ingredients:', additives: 'Additives worth knowing:',
       vm: 'Declared vitamins/minerals per 100 g:', price_src: 'Price source:',
       /* generic foods (fresh produce, dried legumes, nuts): kind: 'produce' in data.js */
       vm_typ: 'Typical natural vitamins/minerals per 100 g:', n_src: 'Nutrition source:',
@@ -46,7 +59,7 @@
       icon_size: 'Veličina ikona', spread: 'Razmakni preklapanja', reset: 'Poništi prikaz',
       svg_aria: 'Dijagram proizvoda: zdravlje naspram cijene za hranjivost. Prikaz Tablica sadrži iste podatke.',
       hint: 'Kotačić za zumiranje · povuci za pomicanje · prijeđi mišem za detalje · klikni za prikvačivanje',
-      chip_title: 'Klik za prikaz/skrivanje · dvoklik za prikaz samo ove kategorije',
+      chip_title: 'Klik za prikaz/skrivanje · dvoklik za prikaz samo ove kategorije', chip_dash: '· isprekidan obrub: iz konzerve ili staklenke, u boji svježe namirnice',
       hide_nv: n => `Sakrij neveganske (${n})`,
       omitted: n => `Nije prikazano: ${n} (nema vrijednosti na jednoj od ovih osi) — vidi Tablicu`,
       close: 'Zatvori detalje', not_vegan: 'Nije veganski', pack_photo: 'fotografija pakiranja',
@@ -54,6 +67,19 @@
       scores_h: 'Ocjene (0–100, više je bolje)',
       verdict: (role, g) => ['Jesti ', ` · ocijenjeno kao ${role}, po porciji od ${g} g`],
       verdict_kcal: ['Jesti ', ' · ocijenjeno na 100 kcal, ista pravila za sve proizvode'],
+      gist: {
+        lead: 'Zašto ova ocjena: ', and: ' i ', and2: ' te ', held: 'Ocjenu snižava: ', also: 'Uz to: ', plus: 'Dobre strane: ', fine: 'Ništa bitno ne snižava ocjenu.',
+        good: { p: 'mnogo proteina za te kalorije', pr: 'mnogo proteina', wf: 'cjelovita namirnica s puno vlakana', w: 'cjelovita namirnica', whole: 'cjeloviti sastojci', mostly: 'uglavnom cjeloviti sastojci', clean: 'gotovo bez soli, zasićenih masti i dodanog šećera', f: 'uglavnom nezasićene masti', o3: 'omega-3 masti', rich: x => 'puno ' + x },
+        mk: { calcium: 'kalcija', b12: 'vitamina B12', d: 'vitamina D', iron: 'željeza', zinc: 'cinka', b2: 'riboflavina' },
+        some: ['nešto zasićenih masti', 'nešto soli', 'nešto dodanog šećera'], nut: ['zasićenih masti', 'soli', 'dodanog šećera'],
+        bad: { p0: 'malo proteina za te kalorije', p1: 'tek umjereno proteina za te kalorije', w0: 'rafinirani sastojci s malo vlakana', w1: 'samo dijelom cjeloviti sastojci', wa: 'nema vlakana ni cjelovitih biljaka', m: 'malo vitamina i minerala koji se ovdje boduju', f: 'uglavnom zasićene masti', ev: (n, x) => `odbitak ${n} (${x})` },
+        main: (what, x) => `Najviše zbog ${what}: ${x}.`,
+        per: (g, x, pc, nut) => g >= 250 ? `za 100 kcal treba ${g} g, a u tome je ${x} g ${nut}, ${pc} dnevne granice` : `100 kcal ima ${x} g, ${pc} dnevne granice`,
+        serv: (g, x, pc) => `porcija od ${g} g ima ${x} g, ${pc} dnevne granice`,
+        two: (g, a, b) => (g ? `porcija od ${g} g` : '100 kcal') + ` ima ${a} i ${b} dnevne granice`,
+        cap: n => `Već zbog toga ne može prijeći ${n}.`, sea: 'Sol je prirodna, iz mora.', sugar: 'Prirodni šećer ne odnosi bodove jer dolazi u cjelovitoj namirnici s vlaknima.',
+        role: n => `Po uobičajenoj porciji prolazi bolje: ${n} (Po ulozi).`,
+      },
       salt_ctl: 'Sol', salt_aria: 'Strogost prema soli',
       salt_title: 'Koliko se sol računa u zdravstvenoj ocjeni: ×0,5 je računa upola, ×1 je granica SZO-a, ×1,5 je za polovicu strože',
       salt_note: f => `Ocjene su preračunate s vašom postavkom za sol (×${f}); objašnjenje u nastavku odnosi se na ×1.`,
@@ -64,7 +90,7 @@
       energy_aria: (p, c, f) => `Energija iz proteina ${p} %, ugljikohidrata ${c} %, masti ${f} %`,
       protein: 'Proteini', carbs: 'Ugljikohidrati', fat: 'Masti', energy: 'Energija', fiber: 'Vlakna', salt: 'Sol', sat: 'zasićene masti', sugars: 'šećeri',
       sat_col: 'Zas. masti', sugars_col: 'Šećeri', na: 'n/p', nrv: 'PU',
-      why: 'Zašto ova ocjena:', ingredients: 'Sastojci:', additives: 'Aditivi vrijedni spomena:',
+      why: 'Cijeli izračun:', ingredients: 'Sastojci:', additives: 'Aditivi vrijedni spomena:',
       vm: 'Deklarirani vitamini/minerali na 100 g:', price_src: 'Izvor cijene:',
       vm_typ: 'Tipični prirodni vitamini/minerali na 100 g:', n_src: 'Izvor nutritivnih vrijednosti:',
       per_kg_bought: '/kg pri kupnji', edible: (pct, eur) => `${pct} jestivo → ${eur} po kg jestivog dijela`,
@@ -282,7 +308,7 @@
     b.type = 'button';
     b.style.setProperty('--k', `var(--c${c.slot})`);
     b.setAttribute('aria-pressed', 'true');
-    b.title = t('chip_title');
+    b.title = t('chip_title') + (c.dash ? ' ' + t('chip_dash') : '');
     b.append(el('span', 'dot' + (c.dash ? ' dash' : '')), el('span', null, c.label), el('span', 'n'));
     b.addEventListener('click', () => {
       state.cats.has(c.key) ? state.cats.delete(c.key) : state.cats.add(c.key);
@@ -852,6 +878,60 @@
   });
   setFull(false);
 
+  /* ---------- the score in plain words: what it does well, what costs it most, and the number behind that.
+     Built from the sub-scores on screen, so it follows the salt setting, the view and the language. ---------- */
+  function gist(p) {
+    const G = t('gist'), role = HV === 'role', s = p.s, n = p.n, K = D.meta.kcal, R = D.meta.role;
+    const c01 = x => Math.max(0, Math.min(1, x)), kc = Math.max(n.kcal, 1) / 100, list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (a.some(x => x.includes(G.and)) ? G.and2 : G.and) + a[a.length - 1];
+    const animal = (CAT.get(p.cat) || {}).kind === 'animal', src = role ? p.r : p.k, w = role ? R.w[p.role] : K.w;
+    const lo = role ? (src.meal ? R.meal_lo : R.lo) : K.lo, span = role ? (src.meal ? R.meal_span : R.span) : K.span;
+    const b = src.sh.map((x, i) => c01((x * (i === 1 && !role ? SALT : 1) - lo) / span)); // saturated fat, salt, added sugar: 0 fine .. 1 worst
+    const at = [0, 1, 2].filter(i => b[i] >= 0.15).sort((x, y) => b[y] - b[x]);
+    const [m1, m2] = [...b].sort((x, y) => y - x), t1 = c01((m1 - K.ceil_start) / (1 - K.ceil_start)), t2 = c01((m2 - K.ceil_start) / (1 - K.ceil_start));
+    const ceiling = 100 - (100 - K.cap_one) * t1 - (K.cap_one - K.cap_two) * t1 * t2;
+    const val = { L: s.limits, P: s.protein, W: s.whole, M: s.micro, F: s.fat }, sum = d3.sum(Object.values(w));
+    const lost = k => (w[k] && val[k] != null ? w[k] / sum * (100 - val[k]) : 0);
+    const raw = 100 - d3.sum(Object.keys(w), lost) + src.bonus, capped = raw > ceiling + 1;
+    const fibre = (n.fiber == null ? n.fiber_est || 0 : n.fiber) / kc;
+
+    const good = [];
+    if (w.P && s.protein >= 70) good.push(role ? G.good.pr : G.good.p);
+    if (!animal && s.whole >= 80) good.push(p.kind === 'produce' ? (fibre >= 1.5 ? G.good.wf : G.good.w) : s.whole >= 95 ? G.good.whole : G.good.mostly);
+    if (w.F && s.fat >= 75) good.push(G.good.f);
+    if (s.micro >= 50 && src.mk.length) good.push(G.good.rich(src.mk.map(k => G.mk[k]).join(G.and)));
+    if (animal && src.bonus >= 3) good.push(G.good.o3);
+    if (s.limits >= 90 && good.length < 3) good.push(G.good.clean);
+
+    const lim = lost('L') + (capped ? raw - ceiling : 0), bad = [];
+    if (!capped) { // under a ceiling nothing else would change the score
+      if (lost('P') >= 8) bad.push([lost('P'), s.protein < 25 ? G.bad.p0 : G.bad.p1]);
+      if (lost('W') >= 6) bad.push([lost('W'), animal ? G.bad.wa : s.whole < 45 ? G.bad.w0 : G.bad.w1]);
+      if (lost('F') >= 8) bad.push([lost('F'), G.bad.f]);
+    }
+    (p.ev || []).forEach(k => { const [pts, label] = D.evidence[k]; bad.push([Math.abs(pts), G.bad.ev(Math.abs(pts), label.charAt(0).toLowerCase() + label.slice(1).replace(/ \(.*\)/, ''))]); });
+    bad.sort((x, y) => y[0] - x[0]);
+    const mainLim = at.length > 0 && lim >= 10 && lim * 1.3 >= (bad.length ? bad[0][0] : 0); // salt, saturated fat or sugar decides the score
+    if (!mainLim && at.length && lim >= 4) bad.push([lim, G.some[at[0]]]);
+    if (!mainLim && !bad.length && lost('M') >= 7 && s.overall < 80) bad.push([lost('M'), G.bad.m]);
+
+    const cap1 = x => x.charAt(0).toUpperCase() + x.slice(1), out = [], plus = list(good.slice(0, 3)), minus = list(bad.slice(0, 3).map(x => x[1]));
+    if (mainLim) {
+      const amt = i => [n.sat, n.salt, n.free_sugars][i] / (role ? 100 / p.serving : kc), share = i => FMT.pct(100 * amt(i) / D.meta.caps[i]), grams = Math.round(100 / kc / 10) * 10;
+      const [i, i2] = at, both = i2 != null && b[i2] >= 0.6, x = num(amt(i), amt(i) < 1 ? 2 : 1);
+      out.push(both ? G.main(G.nut[i] + G.and + G.nut[i2], G.two(role ? p.serving : 0, share(i), share(i2))) : G.main(G.nut[i], (role ? G.serv : G.per)(role ? p.serving : grams, x, share(i), G.nut[i])));
+      if (i === 1 && (p.dup === 'mussels' || p.id === 'a_oysters')) out.push(G.sea);
+      if (capped && ceiling < 95) out.push(G.cap(Math.round(ceiling)));
+      if (bad.length) out.push(G.also + minus + '.');
+      if (good.length) out.push(G.plus + plus + '.');
+      if (!role && p.s_r && p.s_r.overall - s.overall >= 20) out.push(G.role(Math.round(p.s_r.overall)));
+    } else {
+      const down = bad.length ? G.held + minus + '.' : G.fine;
+      if (s.overall >= 50 || !good.length) out.push(...(good.length ? [cap1(plus) + '.'] : []), down); else out.push(down, G.plus + plus + '.');
+      if (!animal && p.kind === 'produce' && n.sugars > 0.09 * n.kcal) out.push(G.sugar); // over a third of its calories
+    }
+    return out.join(' ');
+  }
+
   /* ---------- product card (tooltip + detail panel) ---------- */
   const BAND_TEXT = t('band');
   function card(p, full) {
@@ -896,6 +976,7 @@
       v.append(pre, el('b', 'band ' + p.band, BAND_TEXT[p.band] || p.band), post);
       sc.append(v);
     }
+    const why = el('p', 'gist'); why.append(el('b', null, t('gist').lead), gist(p)); sc.append(why);
     const same = groupOf(p);
     if (same.length > 1) { // is this the pick of its kind, and if not, which one is
       const g = D.groups[p.dup].label, b = same[0];
@@ -966,7 +1047,7 @@
     f.append(nu);
 
     if (p.note) f.append(el('p', 'note', p.note));
-    (p.flags || []).forEach(fl => f.append(el('p', 'note flag', fl)));
+    if (full) (p.flags || []).forEach(fl => f.append(el('p', 'note flag', fl))); // sources and estimates: on the pinned card only, the popup has to fit the screen
 
     if (full) {
       if (same.length > 1) { // the other brands: the list the toggle hides, one click away
